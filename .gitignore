@@ -1,0 +1,5 @@
+packages/*/bin/worker
+*.exe
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,78 @@
+{
+  "apiVersion": "v1",
+  "id": "flow.script",
+  "name": "自动脚本",
+  "version": "0.1.0-pre.1",
+  "package": {
+    "id": "flowscript",
+    "name": "自动脚本",
+    "icon": "workflow"
+  },
+  "kernel": ">=0.8.7",
+  "runtime": 2,
+  "description": "与 FlyLan 联动的自动化脚本调度插件：在网页维护 FlowScript Studio 流程库与参数表单，勾选 FlyLan 在线电脑一键下发给局域网副机执行器运行（零占主力机与云服务器 CPU），支持实时日志回显与一键强停。",
+  "activation": "on-demand",
+  "binary": "bin/worker",
+  "permissions": [],
+  "dependencies": [
+    {
+      "id": "fly.lan",
+      "version": ">=1.2.1"
+    }
+  ],
+  "contributes": {
+    "web": true,
+    "pages": [
+      {
+        "id": "plugin:flow.script",
+        "label": "自动脚本",
+        "path": "/plugins/flow.script",
+        "icon": "⚡",
+        "order": 810,
+        "entry": "ui/index.html",
+        "actions": [
+          {
+            "id": "script.state",
+            "label": "查看脚本库、在线电脑与任务状态",
+            "method": "script.state",
+            "readOnly": true
+          },
+          {
+            "id": "script.saveFlow",
+            "label": "上传或保存自动化流程",
+            "method": "script.saveFlow"
+          },
+          {
+            "id": "script.deleteFlow",
+            "label": "删除自动化流程",
+            "method": "script.deleteFlow",
+            "confirm": "确定删除这条流程？删除后不可恢复。",
+            "danger": true
+          },
+          {
+            "id": "script.run",
+            "label": "下发流程到选中电脑执行",
+            "method": "script.run"
+          },
+          {
+            "id": "script.stop",
+            "label": "停止正在执行的任务",
+            "method": "script.stop"
+          },
+          {
+            "id": "script.clearJobs",
+            "label": "清空已结束的历史任务",
+            "method": "script.clearJobs"
+          },
+          {
+            "id": "script.resetToken",
+            "label": "重置副机执行器令牌",
+            "method": "script.resetToken",
+            "confirm": "重置后原有副机执行器需要更新新令牌才能继续连接，确定重置？",
+            "danger": true
+          }
+        ]
+      }
+    ]
+  }
+}

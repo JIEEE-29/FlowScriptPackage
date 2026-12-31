@@ -1,0 +1,6 @@
+{
+  "id": "flowscript",
+  "name": "自动脚本",
+  "description": "与 FlyLan 联动的自动化脚本调度插件：在网页维护 FlowScript Studio 流程库与参数表单，勾选 FlyLan 在线电脑一键下发给局域网副机执行器运行（零占主力机与云服务器 CPU），实时查看日志与强停。",
+  "icon": "workflow"
+}

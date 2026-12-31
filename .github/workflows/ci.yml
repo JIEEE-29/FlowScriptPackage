@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - name: Build static worker
+        run: |
+          sh scripts/build-packages.sh
+          for f in packages/*/bin/worker; do
+            file "$f" | grep -q 'statically linked' || { echo "$f is not statically linked"; exit 1; }
+          done
+      - name: Manifests are valid JSON
+        run: for f in packages/*/manifest.json; do python3 -m json.tool "$f" >/dev/null || exit 1; done
+
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node --test tests/theme-scale/theme-scale.test.js
