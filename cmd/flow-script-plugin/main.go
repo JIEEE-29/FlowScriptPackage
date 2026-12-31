@@ -17,7 +17,7 @@ import (
 
 const (
 	pluginID      = "flow.script"
-	pluginVersion = "0.2.0-pre.2"
+	pluginVersion = "0.2.0-pre.3"
 	prefix        = "/p/" + pluginID
 )
 
@@ -207,6 +207,11 @@ func (w *worker) Invoke(ctx context.Context, method string, payload json.RawMess
 			}
 			nameByID[a.ID] = disp
 		}
+		ex := w.store.getExecutor()
+		execBlockedID := ""
+		if ex.AgentID != "" && ex.Status != "stopped" {
+			execBlockedID = ex.AgentID
+		}
 		targets := make([]struct {
 			AgentID   string
 			AgentName string
@@ -217,16 +222,19 @@ func (w *worker) Invoke(ctx context.Context, method string, payload json.RawMess
 			if aid == "" {
 				continue
 			}
+			aname := nameByID[aid]
+			if aname == "" {
+				aname = aid
+			}
+			if execBlockedID != "" && aid == execBlockedID {
+				return nil, errors.New("电脑「" + aname + "」当前已设为副机执行器，不能同时作为目标电脑执行脚本")
+			}
 			merged := map[string]string{}
 			for k, v := range in.Vars {
 				merged[k] = v
 			}
 			for k, v := range in.VarsByAgent[aid] {
 				merged[k] = v
-			}
-			aname := nameByID[aid]
-			if aname == "" {
-				aname = aid
 			}
 			targets = append(targets, struct {
 				AgentID   string

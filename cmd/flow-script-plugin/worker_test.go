@@ -219,12 +219,16 @@ func TestRunnerPackageUploadAndZeroTouchDeploy(t *testing.T) {
 		t.Fatalf("deploy-status failed: %v", err)
 	}
 
-	// Save a flow and enqueue a job; rogue runner must get disabled=true & 0 jobs, designated runner claims it!
+	// Save a flow and verify active executor PC cannot be targeted as a script target!
 	saveRaw, _ := w.Invoke(context.Background(), "script.saveFlow", json.RawMessage(`{"name":"t","graph":{"name":"t","nodes":[{"id":"1","type":"start"}],"edges":[]}}`))
 	var saved struct {
 		Flow FlowItem `json:"flow"`
 	}
 	_ = json.Unmarshal(saveRaw, &saved)
+	selfRunReq, _ := json.Marshal(map[string]any{"flowId": saved.Flow.ID, "agentIds": []string{"pc-exec-1"}})
+	if _, err := w.Invoke(context.Background(), "script.run", selfRunReq); err == nil {
+		t.Fatalf("expected error when dispatching job to active executor PC")
+	}
 	runReq, _ := json.Marshal(map[string]any{"flowId": saved.Flow.ID, "agentIds": []string{"pc-exec-2"}})
 	if _, err := w.Invoke(context.Background(), "script.run", runReq); err != nil {
 		t.Fatalf("script.run: %v", err)

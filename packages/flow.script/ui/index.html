@@ -817,11 +817,17 @@ $("perPcWrap").addEventListener("input", (e) => {
   perPcVars[aid][k] = inp.value;
 });
 
+function activeExecutorAgentId() {
+  const ex = state.executor || {};
+  return (ex.agentId && ex.status !== "stopped") ? ex.agentId : "";
+}
+
 function renderAgents() {
   const agents = (state.agents || []).slice().sort((a, b) => (b.online - a.online) || pcName(a).localeCompare(pcName(b), "zh-CN", { numeric: true }));
   const q = $("agentSearch").value.trim().toLowerCase();
   const busy = activeJobByAgent();
-  const validOnline = new Set(agents.filter((a) => a.online && !busy.has(a.id)).map((a) => a.id));
+  const execId = activeExecutorAgentId();
+  const validOnline = new Set(agents.filter((a) => a.online && !busy.has(a.id) && a.id !== execId).map((a) => a.id));
   for (const id of [...selectedAgents]) {
     if (!validOnline.has(id)) selectedAgents.delete(id);
   }
@@ -832,14 +838,20 @@ function renderAgents() {
   } else {
     box.innerHTML = shown.map((a) => {
       const runningJob = busy.get(a.id);
-      const disabled = !a.online || !!runningJob;
+      const isExec = Boolean(execId && a.id === execId);
+      const disabled = !a.online || !!runningJob || isExec;
       const checked = selectedAgents.has(a.id);
-      const badge = runningJob
-        ? '<span class="fb-pill warn">执行中</span>'
-        : (a.online ? '<span class="fb-pill good"><i class="fb-dot"></i>在线</span>' : '<span class="fb-pill">离线</span>');
+      const badge = isExec
+        ? '<span class="fb-pill info">当前执行器</span>'
+        : (runningJob
+          ? '<span class="fb-pill warn">执行中</span>'
+          : (a.online ? '<span class="fb-pill good"><i class="fb-dot"></i>在线</span>' : '<span class="fb-pill">离线</span>'));
+      const subText = isExec
+        ? ((a.alias && a.name ? a.name + " · " : "") + "已作为执行器，不可选为目标")
+        : (a.alias && a.name ? a.name : (a.version ? "被控端 " + a.version : a.id));
       return '<label class="pc-opt' + (checked ? " checked" : "") + (disabled ? " disabled" : "") + '">' +
         '<input type="checkbox" data-pick-agent="' + esc(a.id) + '"' + (checked ? " checked" : "") + (disabled ? " disabled" : "") + ">" +
-        '<div class="who"><div class="nm">' + esc(pcName(a)) + '</div><div class="sub">' + esc(a.alias && a.name ? a.name : (a.version ? "被控端 " + a.version : a.id)) + "</div></div>" +
+        '<div class="who"><div class="nm">' + esc(pcName(a)) + '</div><div class="sub">' + esc(subText) + "</div></div>" +
         badge + "</label>";
     }).join("");
   }
@@ -858,8 +870,9 @@ $("agentList").addEventListener("change", (e) => {
 });
 $("btnSelAll").onclick = () => {
   const busy = activeJobByAgent();
+  const execId = activeExecutorAgentId();
   for (const a of (state.agents || [])) {
-    if (a.online && !busy.has(a.id)) selectedAgents.add(a.id);
+    if (a.online && !busy.has(a.id) && a.id !== execId) selectedAgents.add(a.id);
   }
   renderAgents();
 };
