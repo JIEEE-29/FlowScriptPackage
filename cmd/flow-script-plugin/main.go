@@ -17,7 +17,7 @@ import (
 
 const (
 	pluginID      = "flow.script"
-	pluginVersion = "0.2.0-pre.3"
+	pluginVersion = "0.3.0-pre.1"
 	prefix        = "/p/" + pluginID
 )
 
@@ -45,25 +45,28 @@ func main() {
 	}()
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
+	w.wf.start(ctx)
 	if err := sdk.NewServer(*id, *version, w).Serve(ctx, *socket); err != nil {
 		log.Fatal(err)
 	}
 }
 
 type flyLanAgent struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Alias   string `json:"alias,omitempty"`
-	OS      string `json:"os,omitempty"`
-	Version string `json:"version,omitempty"`
-	Online  bool   `json:"online"`
-	Control bool   `json:"control,omitempty"`
-	Addr    string `json:"addr,omitempty"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Alias   string   `json:"alias,omitempty"`
+	OS      string   `json:"os,omitempty"`
+	Version string   `json:"version,omitempty"`
+	Online  bool     `json:"online"`
+	Control bool     `json:"control,omitempty"`
+	Addr    string   `json:"addr,omitempty"`
+	State   *pcState `json:"state,omitempty"`
 }
 
 type worker struct {
 	dir        string
 	store      *store
+	wf         *workflowEngine
 	callPlugin func(ctx context.Context, pluginID, method string, payload json.RawMessage) (json.RawMessage, error)
 }
 
@@ -72,14 +75,16 @@ func newWorker(dir string) (*worker, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &worker{
+	w := &worker{
 		dir:        dir,
 		store:      st,
 		callPlugin: sdk.CallPlugin,
-	}, nil
+	}
+	w.wf = newWorkflowEngine(w)
+	return w, nil
 }
 
-func (w *worker) fetchFlyLanAgents(ctx context.Context) ([]flyLanAgent, error) {
+func (w *worker) fetchFlyLanAgents(ctx context.Context) ([]flyLanAgent, []string, error) {
 	cctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	raw, err := w.callPlugin(cctx, "fly.lan", "agent.list", json.RawMessage(`{}`))
@@ -87,16 +92,64 @@ func (w *worker) fetchFlyLanAgents(ctx context.Context) ([]flyLanAgent, error) {
 		// Backward-compatible fallback to wall.state on older FlyLan 1.2.1
 		raw, err = w.callPlugin(cctx, "fly.lan", "wall.state", json.RawMessage(`{}`))
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	var out struct {
-		Agents []flyLanAgent `json:"agents"`
+		Agents      []flyLanAgent `json:"agents"`
+		Controlling []string      `json:"controlling"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return out.Agents, nil
+	return out.Agents, out.Controlling, nil
+}
+
+func (w *worker) fetchRadarInstances(ctx context.Context) ([]radarInstanceView, bool) {
+	cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	raw, err := w.callPlugin(cctx, "radar.instances", "instances.list", json.RawMessage(`{}`))
+	if err != nil {
+		return nil, false
+	}
+	var out struct {
+		Items []struct {
+			ID                 string `json:"id"`
+			NodeID             string `json:"nodeId"`
+			Name               string `json:"name"`
+			DesiredState       string `json:"desiredState"`
+			ReportedState      string `json:"reportedState"`
+			ReportedMessage    string `json:"reportedMessage"`
+			GameState          string `json:"gameState"`
+			DataSilenceSeconds int    `json:"dataSilenceSeconds"`
+			Command            *struct {
+				Status string `json:"status"`
+				Error  string `json:"error"`
+			} `json:"command"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, false
+	}
+	res := make([]radarInstanceView, 0, len(out.Items))
+	for _, it := range out.Items {
+		rv := radarInstanceView{
+			ID:                 it.ID,
+			NodeID:             it.NodeID,
+			Name:               it.Name,
+			DesiredState:       it.DesiredState,
+			ReportedState:      it.ReportedState,
+			ReportedMessage:    it.ReportedMessage,
+			GameState:          it.GameState,
+			DataSilenceSeconds: it.DataSilenceSeconds,
+		}
+		if it.Command != nil {
+			rv.CommandStatus = it.Command.Status
+			rv.CommandError = it.Command.Error
+		}
+		res = append(res, rv)
+	}
+	return res, true
 }
 
 func (w *worker) execFlyLanAgent(ctx context.Context, agentID, action string, params json.RawMessage) (json.RawMessage, error) {
@@ -137,9 +190,24 @@ func (w *worker) Invoke(ctx context.Context, method string, payload json.RawMess
 		if len(payload) > 0 {
 			_ = json.Unmarshal(payload, &in)
 		}
-		agents, agentErr := w.fetchFlyLanAgents(ctx)
+		agents, controlling, agentErr := w.fetchFlyLanAgents(ctx)
 		if agents == nil {
 			agents = []flyLanAgent{}
+		}
+		if controlling == nil {
+			controlling = []string{}
+		}
+		bindings := w.store.getRadarBindings()
+		radars, radarOK := w.fetchRadarInstances(ctx)
+		if radars == nil {
+			radars = []radarInstanceView{}
+		}
+		for i := range radars {
+			if a, auto := resolveRadarAgent(radars[i], agents, bindings); a != nil {
+				radars[i].BoundAgentID = a.ID
+				radars[i].BoundAgentName = agentDisplayName(*a)
+				radars[i].BoundAuto = auto
+			}
 		}
 		origin := cleanOrigin(in.Origin)
 		apiURL := prefix
@@ -147,12 +215,19 @@ func (w *worker) Invoke(ctx context.Context, method string, payload json.RawMess
 			apiURL = origin + prefix
 		}
 		resp := map[string]any{
-			"flows":         w.store.listFlowSummaries(),
-			"agents":        agents,
-			"jobs":          w.store.listJobs(),
-			"runners":       w.store.listRunners(),
-			"runnerPackage": w.store.runnerPackage(),
-			"executor":      w.store.getExecutor(),
+			"flows":             w.store.listFlowSummaries(),
+			"agents":            agents,
+			"controllingAgents": controlling,
+			"jobs":              w.store.listJobs(),
+			"runners":           w.store.listRunners(),
+			"runnerPackage":     w.store.runnerPackage(),
+			"executor":          w.store.getExecutor(),
+			"workflows":         w.store.listWorkflows(),
+			"workflowRuns":      w.store.listWorkflowRuns(),
+			"workflowCircuits":  w.store.listCircuits(),
+			"radars":            radars,
+			"radarAvailable":    radarOK,
+			"radarBindings":     bindings,
 			"runnerApi": map[string]any{
 				"server": apiURL,
 				"prefix": prefix,
@@ -198,7 +273,7 @@ func (w *worker) Invoke(ctx context.Context, method string, payload json.RawMess
 		if err := json.Unmarshal(payload, &in); err != nil {
 			return nil, errors.New("参数格式错误")
 		}
-		agents, _ := w.fetchFlyLanAgents(ctx)
+		agents, _, _ := w.fetchFlyLanAgents(ctx)
 		nameByID := map[string]string{}
 		for _, a := range agents {
 			disp := a.Name
@@ -377,6 +452,121 @@ func (w *worker) Invoke(ctx context.Context, method string, payload json.RawMess
 			return nil, err
 		}
 		return marshal(res)
+
+	case "workflow.save":
+		var in WorkflowRule
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return nil, errors.New("工作流格式错误: " + err.Error())
+		}
+		saved, err := w.store.saveWorkflow(in)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "workflow": saved})
+
+	case "workflow.toggle":
+		var in struct {
+			ID      string `json:"id"`
+			Enabled bool   `json:"enabled"`
+		}
+		if err := json.Unmarshal(payload, &in); err != nil || strings.TrimSpace(in.ID) == "" {
+			return nil, errors.New("缺少工作流 ID")
+		}
+		saved, err := w.store.toggleWorkflow(in.ID, in.Enabled)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "workflow": saved})
+
+	case "workflow.delete":
+		var in struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(payload, &in); err != nil || strings.TrimSpace(in.ID) == "" {
+			return nil, errors.New("缺少工作流 ID")
+		}
+		if !w.store.deleteWorkflow(in.ID) {
+			return nil, errors.New("工作流不存在")
+		}
+		return marshal(map[string]any{"ok": true})
+
+	case "workflow.test":
+		var in struct {
+			WorkflowID string `json:"workflowId"`
+			AgentID    string `json:"agentId"`
+		}
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return nil, errors.New("参数格式错误")
+		}
+		wf := w.store.getWorkflow(strings.TrimSpace(in.WorkflowID))
+		if wf == nil {
+			return nil, errors.New("工作流不存在")
+		}
+		agents, _, err := w.fetchFlyLanAgents(ctx)
+		if err != nil {
+			return nil, errors.New("无法读取 FlyLan 电脑列表：" + err.Error())
+		}
+		var target *flyLanAgent
+		for i := range agents {
+			if agents[i].ID == strings.TrimSpace(in.AgentID) {
+				target = &agents[i]
+				break
+			}
+		}
+		if target == nil {
+			return nil, errors.New("未找到所选目标电脑")
+		}
+		if !target.Online {
+			return nil, errors.New("所选电脑当前离线")
+		}
+		if execID := w.wf.activeExecutorID(); execID != "" && target.ID == execID {
+			return nil, errors.New("电脑「" + agentDisplayName(*target) + "」当前是副机执行器，不能作为目标测试")
+		}
+		var matchedRadar *radarInstanceView
+		radars, _ := w.fetchRadarInstances(ctx)
+		bindings := w.store.getRadarBindings()
+		for i := range radars {
+			if a, _ := resolveRadarAgent(radars[i], agents, bindings); a != nil && a.ID == target.ID {
+				matchedRadar = &radars[i]
+				break
+			}
+		}
+		fields := map[string]string{}
+		if matchedRadar != nil {
+			fields = radarFields(*matchedRadar)
+		} else {
+			fields = pcStateFields(*target)
+		}
+		run, err := w.wf.launchRun(ctx, *wf, *target, matchedRadar, fields, "手动测试触发", true, "")
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "run": run})
+
+	case "workflow.resetCircuit":
+		var in struct {
+			WorkflowID string `json:"workflowId"`
+			AgentID    string `json:"agentId"`
+		}
+		if len(payload) > 0 {
+			_ = json.Unmarshal(payload, &in)
+		}
+		n := w.store.resetCircuit(strings.TrimSpace(in.WorkflowID), strings.TrimSpace(in.AgentID))
+		return marshal(map[string]any{"ok": true, "reset": n})
+
+	case "workflow.clearRuns":
+		n := w.store.clearFinishedWorkflowRuns()
+		return marshal(map[string]any{"ok": true, "removed": n})
+
+	case "workflow.saveBindings":
+		var in struct {
+			Bindings map[string]string `json:"bindings"`
+		}
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return nil, errors.New("参数格式错误")
+		}
+		saved := w.store.saveRadarBindings(in.Bindings)
+		return marshal(map[string]any{"ok": true, "bindings": saved})
 	}
 	return nil, errors.New("unknown method " + method)
 }

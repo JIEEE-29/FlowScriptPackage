@@ -58,6 +58,7 @@ type JobItem struct {
 	ID            string            `json:"id"`
 	FlowID        string            `json:"flowId"`
 	FlowName      string            `json:"flowName"`
+	WorkflowRunID string            `json:"workflowRunId,omitempty"`
 	AgentID       string            `json:"agentId"`
 	AgentName     string            `json:"agentName"`
 	RunnerID      string            `json:"runnerId,omitempty"`
@@ -139,6 +140,10 @@ type store struct {
 	runnerPkg   *RunnerPackageMeta
 	executor    ExecutorConfig
 	uploads     map[string]*uploadSession
+	workflows   map[string]*WorkflowRule
+	wfRuns      []*WorkflowRun
+	wfCircuits  map[string]*CircuitState
+	radarBinds  map[string]string
 	notifyCh    chan struct{}
 }
 
@@ -147,18 +152,25 @@ func newStore(dir string) (*store, error) {
 		return nil, err
 	}
 	s := &store{
-		dir:      dir,
-		flows:    map[string]*FlowItem{},
-		runners:  map[string]*RunnerInfo{},
-		uploads:  map[string]*uploadSession{},
-		executor: ExecutorConfig{Status: "idle"},
-		notifyCh: make(chan struct{}, 1),
+		dir:        dir,
+		flows:      map[string]*FlowItem{},
+		runners:    map[string]*RunnerInfo{},
+		uploads:    map[string]*uploadSession{},
+		workflows:  map[string]*WorkflowRule{},
+		wfCircuits: map[string]*CircuitState{},
+		radarBinds: map[string]string{},
+		executor:   ExecutorConfig{Status: "idle"},
+		notifyCh:   make(chan struct{}, 1),
 	}
 	s.loadSecrets()
 	s.loadFlows()
 	s.loadJobs()
 	s.loadRunnerPackage()
 	s.loadExecutor()
+	s.loadWorkflows()
+	s.loadWorkflowRuns()
+	s.loadWorkflowCircuits()
+	s.loadRadarBindings()
 	return s, nil
 }
 
@@ -180,8 +192,12 @@ func (s *store) flowsFile() string       { return filepath.Join(s.dir, "flows.js
 func (s *store) jobsFile() string        { return filepath.Join(s.dir, "jobs.json") }
 func (s *store) runnerPkgFile() string   { return filepath.Join(s.dir, "runner_package.json") }
 func (s *store) runnerBundlePath() string { return filepath.Join(s.dir, "runner_bundle.zip") }
-func (s *store) executorFile() string    { return filepath.Join(s.dir, "executor.json") }
-func (s *store) uploadsDir() string      { return filepath.Join(s.dir, "uploads") }
+func (s *store) executorFile() string      { return filepath.Join(s.dir, "executor.json") }
+func (s *store) uploadsDir() string        { return filepath.Join(s.dir, "uploads") }
+func (s *store) workflowsFile() string     { return filepath.Join(s.dir, "workflows.json") }
+func (s *store) workflowRunsFile() string  { return filepath.Join(s.dir, "workflow_runs.json") }
+func (s *store) circuitsFile() string      { return filepath.Join(s.dir, "workflow_circuits.json") }
+func (s *store) radarBindingsFile() string { return filepath.Join(s.dir, "radar_bindings.json") }
 
 func (s *store) loadSecrets() {
 	var sec struct {
@@ -871,6 +887,7 @@ func (s *store) finishRunnerUpload(uploadID, expectedSHA256 string) (*RunnerPack
 	return &cp, nil
 }
 
+
 func (s *store) saveRunnerBundleFromReader(filename, version string, r io.Reader) (*RunnerPackageMeta, error) {
 	filename = filepath.Base(strings.TrimSpace(filename))
 	if filename == "" || filename == "." || filename == "/" {
@@ -923,4 +940,428 @@ func (s *store) saveRunnerBundleFromReader(filename, version string, r io.Reader
 	s.mu.Unlock()
 	cp := *meta
 	return &cp, nil
+}
+
+func (s *store) getJob(id string) *JobItem {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, j := range s.jobs {
+		if j.ID == id {
+			cp := *j
+			if j.VarsOut != nil {
+				cp.VarsOut = make(map[string]any, len(j.VarsOut))
+				for k, v := range j.VarsOut {
+					cp.VarsOut[k] = v
+				}
+			}
+			return &cp
+		}
+	}
+	return nil
+}
+
+func (s *store) agentHasActiveJob(agentID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, j := range s.jobs {
+		if j.AgentID == agentID && (j.Status == "queued" || j.Status == "running") {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *store) hasOnlineRunner() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now().UnixMilli()
+	if s.executor.AgentID != "" {
+		if s.executor.Status == "stopped" {
+			return false
+		}
+		if r := s.runners[s.executor.RunnerID]; r != nil {
+			return (now - r.LastSeen) < 25_000
+		}
+		return false
+	}
+	for _, r := range s.runners {
+		if (now - r.LastSeen) < 25_000 {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *store) enqueueSingleWorkflowJob(flowID, agentID, agentName string, vars map[string]string, wfRunID string) (*JobItem, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f := s.flows[flowID]
+	if f == nil {
+		return nil, errors.New("步骤引用的流程不存在")
+	}
+	for _, existing := range s.jobs {
+		if existing.AgentID == agentID && (existing.Status == "queued" || existing.Status == "running") {
+			return nil, errors.New("目标电脑当前已有脚本任务在执行")
+		}
+	}
+	merged := map[string]string{}
+	for _, pf := range f.Params {
+		if pf.Key != "" && pf.Default != "" {
+			merged[pf.Key] = pf.Default
+		}
+	}
+	for k, v := range vars {
+		merged[k] = v
+	}
+	j := &JobItem{
+		ID:            "job_" + randomHex(6),
+		FlowID:        f.ID,
+		FlowName:      f.Name,
+		WorkflowRunID: wfRunID,
+		AgentID:       agentID,
+		AgentName:     agentName,
+		Vars:          merged,
+		Status:        "queued",
+		CreatedAt:     time.Now().UnixMilli(),
+	}
+	s.jobs = append([]*JobItem{j}, s.jobs...)
+	s.saveJobsLocked()
+	s.wake()
+	cp := *j
+	return &cp, nil
+}
+
+func (s *store) loadWorkflows() {
+	b, err := os.ReadFile(s.workflowsFile())
+	if err != nil {
+		return
+	}
+	var list []*WorkflowRule
+	if json.Unmarshal(b, &list) == nil {
+		for _, wf := range list {
+			if wf != nil && wf.ID != "" {
+				s.workflows[wf.ID] = wf
+			}
+		}
+	}
+}
+
+func (s *store) saveWorkflowsLocked() {
+	list := make([]*WorkflowRule, 0, len(s.workflows))
+	for _, wf := range s.workflows {
+		list = append(list, wf)
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].UpdatedAt > list[j].UpdatedAt })
+	s.writeJSON(s.workflowsFile(), list)
+}
+
+func (s *store) saveWorkflow(in WorkflowRule) (*WorkflowRule, error) {
+	norm, err := normalizeWorkflowRule(in)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, st := range norm.Steps {
+		if s.flows[st.FlowID] == nil {
+			return nil, fmt.Errorf("步骤「%s」选择的流程不存在", st.Name)
+		}
+	}
+	if strings.TrimSpace(norm.ID) == "" {
+		norm.ID = "wf_" + randomHex(6)
+	}
+	norm.UpdatedAt = time.Now().UnixMilli()
+	cp := norm
+	s.workflows[norm.ID] = &cp
+	s.saveWorkflowsLocked()
+	out := cp
+	return &out, nil
+}
+
+func (s *store) toggleWorkflow(id string, enabled bool) (*WorkflowRule, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	wf := s.workflows[id]
+	if wf == nil {
+		return nil, errors.New("工作流不存在")
+	}
+	wf.Enabled = enabled
+	wf.UpdatedAt = time.Now().UnixMilli()
+	s.saveWorkflowsLocked()
+	cp := *wf
+	return &cp, nil
+}
+
+func (s *store) deleteWorkflow(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.workflows[id]; !ok {
+		return false
+	}
+	delete(s.workflows, id)
+	for ck, cs := range s.wfCircuits {
+		if cs.WorkflowID == id {
+			delete(s.wfCircuits, ck)
+		}
+	}
+	s.saveWorkflowsLocked()
+	s.writeJSON(s.circuitsFile(), s.wfCircuits)
+	return true
+}
+
+func (s *store) getWorkflow(id string) *WorkflowRule {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	wf := s.workflows[id]
+	if wf == nil {
+		return nil
+	}
+	cp := *wf
+	return &cp
+}
+
+func (s *store) listWorkflows() []WorkflowRule {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]WorkflowRule, 0, len(s.workflows))
+	for _, wf := range s.workflows {
+		out = append(out, *wf)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].UpdatedAt > out[j].UpdatedAt })
+	return out
+}
+
+func (s *store) loadWorkflowRuns() {
+	b, err := os.ReadFile(s.workflowRunsFile())
+	if err != nil {
+		return
+	}
+	var list []*WorkflowRun
+	if json.Unmarshal(b, &list) == nil {
+		for _, r := range list {
+			if r == nil {
+				continue
+			}
+			if r.Status == "running" {
+				r.Status = "stopped"
+				r.Error = "插件重启，工作流已终止"
+				r.EndedAt = time.Now().UnixMilli()
+			}
+			s.wfRuns = append(s.wfRuns, r)
+		}
+	}
+}
+
+func (s *store) saveWorkflowRunsLocked() {
+	if len(s.wfRuns) > 100 {
+		s.wfRuns = s.wfRuns[:100]
+	}
+	s.writeJSON(s.workflowRunsFile(), s.wfRuns)
+}
+
+func (s *store) addWorkflowRun(r *WorkflowRun) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cp := *r
+	s.wfRuns = append([]*WorkflowRun{&cp}, s.wfRuns...)
+	s.saveWorkflowRunsLocked()
+}
+
+func (s *store) updateWorkflowStep(runID string, idx int, fn func(*WorkflowStepResult)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, r := range s.wfRuns {
+		if r.ID == runID && idx >= 0 && idx < len(r.Steps) {
+			fn(&r.Steps[idx])
+			s.saveWorkflowRunsLocked()
+			return
+		}
+	}
+}
+
+func (s *store) finishWorkflowRun(runID, status, errMsg string, endedAt int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, r := range s.wfRuns {
+		if r.ID == runID {
+			r.Status = status
+			r.Error = errMsg
+			r.EndedAt = endedAt
+			s.saveWorkflowRunsLocked()
+			return
+		}
+	}
+}
+
+func (s *store) listWorkflowRuns() []WorkflowRun {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]WorkflowRun, 0, len(s.wfRuns))
+	for _, r := range s.wfRuns {
+		out = append(out, *r)
+	}
+	return out
+}
+
+func (s *store) clearFinishedWorkflowRuns() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var keep []*WorkflowRun
+	removed := 0
+	for _, r := range s.wfRuns {
+		if r.Status == "running" {
+			keep = append(keep, r)
+		} else {
+			removed++
+		}
+	}
+	s.wfRuns = keep
+	s.saveWorkflowRunsLocked()
+	return removed
+}
+
+func (s *store) loadWorkflowCircuits() {
+	b, err := os.ReadFile(s.circuitsFile())
+	if err != nil {
+		return
+	}
+	var m map[string]*CircuitState
+	if json.Unmarshal(b, &m) == nil && m != nil {
+		s.wfCircuits = m
+	}
+}
+
+func (s *store) getCircuit(key string) CircuitState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if c := s.wfCircuits[key]; c != nil {
+		return *c
+	}
+	return CircuitState{Key: key}
+}
+
+func (s *store) touchCircuitRun(key, wfID, agentID, agentName string, nowMs int64, slot string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.wfCircuits[key]
+	if c == nil {
+		c = &CircuitState{Key: key, WorkflowID: wfID, AgentID: agentID}
+		s.wfCircuits[key] = c
+	}
+	c.AgentName = agentName
+	c.LastRunAt = nowMs
+	if slot != "" {
+		c.LastSlot = slot
+	}
+	s.writeJSON(s.circuitsFile(), s.wfCircuits)
+}
+
+func (s *store) recordCircuitSuccess(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if c := s.wfCircuits[key]; c != nil {
+		c.ConsecutiveFails = 0
+		c.Tripped = false
+		c.TrippedAt = 0
+		c.LastError = ""
+		s.writeJSON(s.circuitsFile(), s.wfCircuits)
+	}
+}
+
+func (s *store) recordCircuitFailure(key, wfID, agentID, agentName string, maxRetries int, errMsg string, nowMs int64) CircuitState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.wfCircuits[key]
+	if c == nil {
+		c = &CircuitState{Key: key, WorkflowID: wfID, AgentID: agentID}
+		s.wfCircuits[key] = c
+	}
+	c.AgentName = agentName
+	c.ConsecutiveFails++
+	c.LastError = errMsg
+	if maxRetries > 0 && c.ConsecutiveFails >= maxRetries {
+		c.Tripped = true
+		c.TrippedAt = nowMs
+	}
+	s.writeJSON(s.circuitsFile(), s.wfCircuits)
+	return *c
+}
+
+func (s *store) clearCircuitIfTrippedOrFailed(key string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.wfCircuits[key]
+	if c == nil || (!c.Tripped && c.ConsecutiveFails == 0) {
+		return false
+	}
+	c.ConsecutiveFails = 0
+	c.Tripped = false
+	c.TrippedAt = 0
+	c.LastError = ""
+	s.writeJSON(s.circuitsFile(), s.wfCircuits)
+	return true
+}
+
+func (s *store) resetCircuit(wfID, agentID string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for ck, c := range s.wfCircuits {
+		if (wfID == "" || c.WorkflowID == wfID) && (agentID == "" || c.AgentID == agentID) {
+			delete(s.wfCircuits, ck)
+			n++
+		}
+	}
+	if n > 0 {
+		s.writeJSON(s.circuitsFile(), s.wfCircuits)
+	}
+	return n
+}
+
+func (s *store) listCircuits() []CircuitState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]CircuitState, 0, len(s.wfCircuits))
+	for _, c := range s.wfCircuits {
+		out = append(out, *c)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].LastRunAt > out[j].LastRunAt })
+	return out
+}
+
+func (s *store) loadRadarBindings() {
+	b, err := os.ReadFile(s.radarBindingsFile())
+	if err != nil {
+		return
+	}
+	var m map[string]string
+	if json.Unmarshal(b, &m) == nil && m != nil {
+		s.radarBinds = m
+	}
+}
+
+func (s *store) getRadarBindings() map[string]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cp := make(map[string]string, len(s.radarBinds))
+	for k, v := range s.radarBinds {
+		cp[k] = v
+	}
+	return cp
+}
+
+func (s *store) saveRadarBindings(m map[string]string) map[string]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	clean := map[string]string{}
+	for k, v := range m {
+		rk := strings.TrimSpace(k)
+		av := strings.TrimSpace(v)
+		if rk != "" && av != "" {
+			clean[rk] = av
+		}
+	}
+	s.radarBinds = clean
+	s.writeJSON(s.radarBindingsFile(), clean)
+	return clean
 }

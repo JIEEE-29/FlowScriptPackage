@@ -46,7 +46,7 @@ func (w *worker) webHandler() http.Handler {
 		if rid != "" {
 			w.store.touchRunner(rid, rname, host, ver)
 		}
-		agents, err := w.fetchFlyLanAgents(r.Context())
+		agents, _, err := w.fetchFlyLanAgents(r.Context())
 		if err != nil {
 			writeJSON(rw, http.StatusOK, map[string]any{"ok": true, "agents": []any{}, "flylanError": err.Error()})
 			return
@@ -60,7 +60,7 @@ func (w *worker) webHandler() http.Handler {
 			writeJSON(rw, http.StatusUnauthorized, map[string]any{"ok": false, "error": "unauthorized"})
 			return
 		}
-		agents, err := w.fetchFlyLanAgents(r.Context())
+		agents, _, err := w.fetchFlyLanAgents(r.Context())
 		if err != nil {
 			writeJSON(rw, http.StatusBadGateway, map[string]any{"ok": false, "error": err.Error()})
 			return

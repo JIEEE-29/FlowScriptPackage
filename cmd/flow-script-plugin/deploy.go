@@ -284,7 +284,7 @@ func (w *worker) deployExecutor(ctx context.Context, agentID, serverURL string) 
 		return ExecutorConfig{}, err
 	}
 
-	agents, err := w.fetchFlyLanAgents(ctx)
+	agents, _, err := w.fetchFlyLanAgents(ctx)
 	if err != nil {
 		return ExecutorConfig{}, fmt.Errorf("无法获取 FlyLan 电脑列表：%w", err)
 	}

@@ -201,6 +201,57 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 .param-row:last-child { border-bottom: 0; }
 .param-row input { height: 28px; padding: 0 7px; font-size: 12.5px; }
 
+/* Workflows */
+.wf-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.wf-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1; }
+.wf-bar-ops { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wf-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.wf-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.wf-switch .track { width: 34px; height: 20px; border-radius: var(--fb-radius-pill, 999px); background: var(--fb-line-strong, var(--fb-line));
+  transition: background .18s cubic-bezier(0.16, 1, 0.3, 1); position: relative; flex: none; }
+.wf-switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--fb-card); transition: transform .18s cubic-bezier(0.16, 1, 0.3, 1); }
+.wf-switch input:checked + .track { background: var(--fb-accent, var(--fb-green)); }
+.wf-switch input:checked + .track::after { transform: translateX(14px); }
+.wf-switch input:focus-visible + .track { box-shadow: var(--fb-focus-ring, 0 0 0 3px var(--fb-green-soft)); }
+
+.wf-chain { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.wf-chain .arr { color: var(--fb-faint); font-size: 12px; }
+.wf-meta-num { font: 12px var(--fb-mono); color: var(--fb-muted); font-variant-numeric: tabular-nums; }
+
+.dialog.wide { width: min(780px, 100%); }
+.wf-sec { padding: 12px 0; border-top: 1px solid var(--fb-line-soft); }
+.wf-sec:first-of-type { border-top: 0; padding-top: 4px; }
+.wf-sec-title { font-size: 13px; font-weight: 700; margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.wf-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.cond-list { display: flex; flex-direction: column; gap: 6px; }
+.cond-row { display: grid; grid-template-columns: 1.2fr 0.9fr 1fr auto; gap: 6px; align-items: center; }
+.cond-row .inp, .cond-row select.inp { height: 32px; font-size: 12.5px; }
+.wf-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.wf-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wf-chk-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+.wf-pc-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-sm, 8px); background: var(--fb-soft); max-height: 120px; overflow-y: auto; }
+
+.step-list { display: flex; flex-direction: column; gap: 10px; }
+.step-item { border: 1px solid var(--fb-line); border-radius: var(--fb-radius-inner, 12px); background: var(--fb-soft); padding: 12px; }
+.step-hd { display: grid; grid-template-columns: auto 1fr 1.2fr 86px 98px auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+.step-hd .inp, .step-hd select.inp { height: 32px; font-size: 12.5px; }
+.step-idx { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--fb-accent-soft, var(--fb-green-soft));
+  color: var(--fb-accent-text, var(--fb-green-text)); font: 700 12px var(--fb-mono); }
+.step-sub-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; align-items: start; }
+.step-sub-lbl { font-size: 11.5px; font-weight: 600; color: var(--fb-muted); margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.runif-row { display: grid; grid-template-columns: 84px 1fr 78px 1fr auto; gap: 5px; margin-bottom: 5px; align-items: center; }
+.runif-row .inp, .runif-row select.inp { height: 28px; font-size: 12px; padding: 0 6px; }
+.step-vars-ta { width: 100%; min-height: 58px; padding: 6px 8px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-sm, 8px);
+  font: 12px/1.45 var(--fb-mono); color: var(--fb-text); background: var(--fb-card); resize: vertical; }
+
+.wf-detail-steps { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.wf-detail-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--fb-line-soft); border-radius: var(--fb-radius-sm, 8px); background: var(--fb-card); flex-wrap: wrap; }
+.wf-detail-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.bind-row { display: grid; grid-template-columns: 1fr auto 1.2fr; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--fb-line-soft); }
+.bind-row:last-child { border-bottom: 0; }
+
 .toast { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: none; padding: 10px 14px; border-radius: var(--fb-radius-md, 10px);
   background: var(--fb-card); border: 1px solid var(--fb-line); box-shadow: var(--fb-shadow-hover); font-size: 13px; font-weight: 600; }
 .toast.show { display: flex; align-items: center; gap: 8px; }
@@ -209,11 +260,12 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 
 @media (max-width: 920px) {
   .fb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dispatch-grid { grid-template-columns: 1fr; }
+  .dispatch-grid, .step-sub-grid { grid-template-columns: 1fr; }
+  .step-hd { grid-template-columns: auto 1fr 1fr auto; }
 }
 @media (max-width: 720px) {
   body { padding: 16px; }
-  .exec-form { grid-template-columns: 1fr; }
+  .exec-form, .wf-grid-3, .wf-grid-2, .cond-row, .runif-row, .bind-row { grid-template-columns: 1fr; }
   .kv { grid-template-columns: 1fr; }
   .param-row { grid-template-columns: 1fr 1fr; }
 }
@@ -264,6 +316,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
   <div class="panel">
     <div class="tabs" role="tablist" id="tabs">
       <button type="button" role="tab" data-tab="dispatch" class="on">脚本下发 <span class="cnt" id="tabJobsCnt">0</span></button>
+      <button type="button" role="tab" data-tab="workflows">工作流 <span class="cnt" id="tabWfCnt">0</span></button>
       <button type="button" role="tab" data-tab="flows">流程库 <span class="cnt" id="tabFlowsCnt">0</span></button>
       <button type="button" role="tab" data-tab="runners">副机执行器 <span class="cnt" id="tabRunnersCnt">0</span></button>
     </div>
@@ -337,7 +390,48 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
       </div>
     </section>
 
-    <!-- Tab 2: Flow Library -->
+    <!-- Tab 2: Automated Workflows -->
+    <section class="tab" data-tab="workflows">
+      <div class="wf-bar">
+        <div class="wf-bar-left">
+          <p class="hint" style="margin:0">监听雷达实例异常、FlyLan 屏幕标签或定时计划，自动串联多条脚本（如：确认异常 → 确认闪退则自动重启）。</p>
+          <span class="fb-pill" id="wfRadarBadge">检测雷达插件中…</span>
+        </div>
+        <div class="wf-bar-ops">
+          <button class="btn small" id="btnOpenBindings" type="button">雷达 ↔ 电脑绑定</button>
+          <button class="btn primary small" id="btnNewWorkflow" type="button">+ 新建工作流</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="fb-table">
+          <thead><tr><th>工作流</th><th>触发规则</th><th>执行管道</th><th>防抖 / 冷却 / 熔断</th><th></th></tr></thead>
+          <tbody id="wfRows"><tr><td colspan="5" class="empty">还没有工作流规则，点击右上角「+ 新建工作流」创建第一条自动化自愈工作流。</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="jobs-head">
+        <h2>工作流运行记录</h2>
+        <button class="btn small" id="btnClearWfRuns" type="button">清空已结束</button>
+      </div>
+      <div class="table-wrap">
+        <table class="fb-table">
+          <thead><tr><th>工作流</th><th>目标电脑 / 雷达</th><th>步骤进度</th><th>状态</th><th>时间</th><th></th></tr></thead>
+          <tbody id="wfRunRows"><tr><td colspan="6" class="empty">还没有工作流运行记录。</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="log-drawer" id="wfRunDrawer" hidden>
+        <div class="log-bar">
+          <div class="title" id="wfRunDrawerTitle">工作流详情</div>
+          <button class="btn small" id="btnCloseWfRun" type="button">收起</button>
+        </div>
+        <div class="log-vars" id="wfRunDrawerMeta"></div>
+        <div class="wf-detail-steps" id="wfRunDrawerSteps"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Flow Library -->
     <section class="tab" data-tab="flows">
       <div class="subcard-head" style="margin-bottom:12px">
         <p class="hint" style="margin:0">在 <b>FlowScript Studio</b> 编辑好流程后，点「导出流程包」生成单文件 <code>.flow.json</code>（自动内嵌找图模板与参数）上传到这里，或在编辑器内一键直推。</p>
@@ -504,6 +598,144 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 
 <div class="toast" id="toast"></div>
 
+<!-- Create / Edit Workflow Modal -->
+<div class="mask" id="wfMask">
+  <div class="dialog wide">
+    <h2 id="wfModalTitle">新建自动工作流</h2>
+    <p class="sub">配置自定义触发条件、防抖/冷却/熔断策略以及多步串联脚本（前一步输出变量可供下一步判断是否继续执行）。</p>
+
+    <div class="wf-sec">
+      <div class="wf-grid-2">
+        <div class="field">
+          <label for="wfName">工作流名称</label>
+          <input class="inp" id="wfName" maxlength="60" placeholder="例如：雷达闪退自动确认并重启">
+        </div>
+        <div class="field">
+          <label for="wfDesc">说明（选填）</label>
+          <input class="inp" id="wfDesc" maxlength="140" placeholder="简述该工作流的用途">
+        </div>
+      </div>
+      <label class="chk-line" style="margin-top:4px"><input type="checkbox" id="wfEnabled" checked> 保存后立即启用监听</label>
+    </div>
+
+    <div class="wf-sec">
+      <div class="wf-sec-title">
+        <span>触发条件</span>
+        <select class="inp" id="wfTrigType" style="width:auto;height:30px;font-size:12.5px">
+          <option value="radar_state">RadarPackage 雷达实例状态（自定义）</option>
+          <option value="flylan_label">FlyLan 屏幕识别标签</option>
+          <option value="schedule">定时触发</option>
+        </select>
+      </div>
+
+      <div id="wfTrigCondWrap">
+        <div class="wf-presets" id="wfRadarPresets">
+          <button class="btn small" type="button" data-preset="radar_error">预设：雷达报错</button>
+          <button class="btn small" type="button" data-preset="radar_silence">预设：无数据断流 ≥60s</button>
+          <button class="btn small" type="button" data-preset="radar_stopped">预设：期望运行但已停</button>
+          <button class="btn small" type="button" id="btnAddCond">+ 添加条件（且）</button>
+        </div>
+        <div class="cond-list" id="wfCondList"></div>
+      </div>
+
+      <div id="wfSchedWrap" hidden>
+        <div class="wf-grid-3">
+          <div class="field">
+            <label for="wfSchedMode">定时模式</label>
+            <select class="inp" id="wfSchedMode">
+              <option value="daily">每天固定时间</option>
+              <option value="interval">每隔 N 分钟</option>
+            </select>
+          </div>
+          <div class="field" id="wfSchedTimeField">
+            <label for="wfSchedTime">执行时间（HH:MM）</label>
+            <input class="inp mono" id="wfSchedTime" value="09:00" placeholder="09:00">
+          </div>
+          <div class="field" id="wfSchedIntField" hidden>
+            <label for="wfSchedInt">间隔分钟数</label>
+            <input class="inp mono" id="wfSchedInt" type="number" min="1" max="1440" value="30">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wf-sec">
+      <div class="wf-sec-title"><span>防抖、冷却、熔断与保护策略</span></div>
+      <div class="wf-grid-3">
+        <div class="field">
+          <label for="wfHoldSec">持续满足防抖（秒）</label>
+          <input class="inp mono" id="wfHoldSec" type="number" min="0" max="3600" value="15">
+        </div>
+        <div class="field">
+          <label for="wfCoolSec">单机冷却时间（秒）</label>
+          <input class="inp mono" id="wfCoolSec" type="number" min="0" max="86400" value="300">
+        </div>
+        <div class="field">
+          <label for="wfMaxRetry">连续失败熔断（次，0=不限）</label>
+          <input class="inp mono" id="wfMaxRetry" type="number" min="0" max="50" value="3">
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:10px">
+        <label for="wfTargetMode">生效电脑范围（已自动排除执行器电脑）</label>
+        <select class="inp" id="wfTargetMode">
+          <option value="all">全部在线 FlyLan 电脑</option>
+          <option value="selected">仅勾选的指定电脑</option>
+        </select>
+        <div class="wf-pc-checks" id="wfPcChecks" hidden></div>
+      </div>
+
+      <div class="wf-chk-row">
+        <label class="chk-line"><input type="checkbox" id="wfSkipCtrl" checked> FlyLan 正在远控该电脑时避让</label>
+        <label class="chk-line"><input type="checkbox" id="wfSkipBusy" checked> 电脑正在跑脚本时跳过</label>
+        <label class="chk-line"><input type="checkbox" id="wfNotifyFail" checked> 修复失败 / 熔断时发消息中心并响铃</label>
+      </div>
+    </div>
+
+    <div class="wf-sec">
+      <div class="wf-sec-title">
+        <span>多步串联执行管道（按顺序执行，可引用上一步输出变量）</span>
+        <button class="btn small" id="btnAddStep" type="button">+ 添加步骤</button>
+      </div>
+      <div class="step-list" id="wfStepList"></div>
+    </div>
+
+    <div class="acts">
+      <button class="btn" id="wfCancel" type="button">取消</button>
+      <button class="btn primary" id="wfSave" type="button">保存工作流</button>
+    </div>
+  </div>
+</div>
+
+<!-- Test Workflow Modal -->
+<div class="mask" id="wfTestMask">
+  <div class="dialog" style="width:min(440px,100%)">
+    <h2 id="wfTestTitle">测试运行工作流</h2>
+    <p class="sub">跳过防抖与冷却，立即在选中电脑上按顺序跑一遍全部步骤（仍会按步骤前置条件分支）。</p>
+    <div class="field">
+      <label for="wfTestAgent">选择目标电脑</label>
+      <select class="inp" id="wfTestAgent"></select>
+    </div>
+    <div class="acts">
+      <button class="btn" id="wfTestCancel" type="button">取消</button>
+      <button class="btn primary" id="wfTestGo" type="button">立即测试</button>
+    </div>
+  </div>
+</div>
+
+<!-- Radar <-> FlyLan Binding Modal -->
+<div class="mask" id="bindMask">
+  <div class="dialog">
+    <h2>雷达实例 ↔ FlyLan 电脑绑定</h2>
+    <p class="sub">默认按雷达名与电脑别名自动同名匹配（如 05 ↔ 05）；如果名字不同，可在此手动指定对应电脑。</p>
+    <div id="bindList"></div>
+    <div class="acts">
+      <button class="btn" id="bindCancel" type="button">取消</button>
+      <button class="btn primary" id="bindSave" type="button">保存绑定</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const PLUGIN = "flow.script";
 const $ = (id) => document.getElementById(id);
@@ -583,10 +815,11 @@ function fallbackCopy(text, label) {
   ta.remove();
 }
 
-let state = { flows: [], agents: [], jobs: [], runners: [], runnerApi: {}, runnerPackage: null, executor: { status: "idle" } };
+let state = { flows: [], agents: [], controllingAgents: [], jobs: [], runners: [], runnerApi: {}, runnerPackage: null, executor: { status: "idle" }, workflows: [], workflowRuns: [], workflowCircuits: [], radars: [], radarAvailable: false, radarBindings: {} };
 let selectedAgents = new Set();
 let selectedFlowId = "";
 let viewingJobId = "";
+let viewingWfRunId = "";
 let formVars = {};
 let perPcVars = {};
 let pkgUploading = false;
@@ -689,6 +922,7 @@ function renderStats() {
   $("sJobTile").className = "fb-tile " + (running ? "violet" : "muted");
 
   $("tabJobsCnt").textContent = String(jobs.length);
+  $("tabWfCnt").textContent = String((state.workflows || []).filter((w) => w.enabled).length);
   $("tabFlowsCnt").textContent = String(flows.length);
   $("tabRunnersCnt").textContent = String(onRunners);
   $("verTag").textContent = state.version ? "v" + state.version : "–";
@@ -1611,6 +1845,7 @@ async function refresh() {
     renderFlowSelect();
     renderAgents();
     renderJobs();
+    renderWorkflows();
     renderFlows();
     renderRunners();
   } catch (e) {
@@ -1618,9 +1853,563 @@ async function refresh() {
   }
   clearTimeout(refreshTimer);
   const hasActive = (state.jobs || []).some((j) => j.status === "queued" || j.status === "running");
+  const hasWfRun = (state.workflowRuns || []).some((r) => r.status === "running");
   const isDeploying = !!(state.executor && state.executor.status === "deploying");
-  refreshTimer = setTimeout(refresh, (hasActive || isDeploying) ? 1800 : 7000);
+  refreshTimer = setTimeout(refresh, (hasActive || hasWfRun || isDeploying) ? 1800 : 7000);
 }
+
+/* ==================== Workflows UI ==================== */
+const RADAR_FIELDS = [
+  ["reportedState", "上报状态 (reportedState)"],
+  ["dataSilenceSeconds", "无数据秒数 (dataSilenceSeconds)"],
+  ["desiredState", "期望状态 (desiredState)"],
+  ["gameState", "对局状态 (gameState)"],
+  ["reportedMessage", "报错信息 (reportedMessage)"],
+  ["commandStatus", "命令状态 (commandStatus)"],
+  ["name", "雷达名称 (name)"],
+];
+const LABEL_FIELDS = [
+  ["label", "屏幕标签 (label)"],
+  ["tone", "标签色调 (tone)"],
+  ["detail", "标签详情 (detail)"],
+  ["rule", "命中规则 (rule)"],
+  ["confidence", "置信度 (confidence)"],
+  ["name", "电脑名称 (name)"],
+];
+const COND_OPS = [
+  ["eq", "等于"],
+  ["neq", "不等于"],
+  ["contains", "包含"],
+  ["not_contains", "不包含"],
+  ["in", "属于(逗号隔开)"],
+  ["gte", "大于等于 ≥"],
+  ["gt", "大于 >"],
+  ["lte", "小于等于 ≤"],
+  ["lt", "小于 <"],
+  ["not_empty", "非空"],
+  ["is_empty", "为空"],
+];
+const OP_LBL = Object.fromEntries(COND_OPS);
+
+function wfTriggerSummary(t) {
+  if (!t) return "–";
+  if (t.type === "schedule") {
+    return t.scheduleMode === "interval"
+      ? ("定时 · 每 " + (t.intervalMinutes || 30) + " 分钟")
+      : ("定时 · 每天 " + (t.scheduleTime || "09:00"));
+  }
+  const src = t.type === "radar_state" ? "雷达状态" : "屏幕标签";
+  const conds = (t.conditions || []).map((c) => c.field + " " + (OP_LBL[c.op] || c.op) + (c.op === "not_empty" || c.op === "is_empty" ? "" : " " + c.value)).join(" 且 ");
+  return src + (conds ? " · " + conds : "");
+}
+
+function stepStatusPill(s) {
+  if (s.status === "completed") return '<span class="fb-pill good">✓ ' + esc(s.name) + "</span>";
+  if (s.status === "skipped") return '<span class="fb-pill" title="' + esc(s.skipReason || "") + '">⊘ 跳过 ' + esc(s.name) + "</span>";
+  if (s.status === "running") return '<span class="fb-pill warn">… ' + esc(s.name) + "</span>";
+  if (s.status === "error") return '<span class="fb-pill bad" title="' + esc(s.error || "") + '">✕ ' + esc(s.name) + "</span>";
+  if (s.status === "stopped") return '<span class="fb-pill">■ ' + esc(s.name) + "</span>";
+  return '<span class="fb-pill">' + esc(s.name) + "</span>";
+}
+
+function renderWorkflows() {
+  const badge = $("wfRadarBadge");
+  const radars = state.radars || [];
+  if (state.radarAvailable) {
+    badge.className = "fb-pill good";
+    badge.textContent = "已联动 RadarPackage · " + radars.length + " 台雷达";
+  } else {
+    badge.className = "fb-pill";
+    badge.textContent = "未检测到雷达插件（可用屏幕标签/定时触发）";
+  }
+
+  const list = state.workflows || [];
+  const circuits = state.workflowCircuits || [];
+  const body = $("wfRows");
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="5" class="empty">还没有工作流规则。点击右上角「+ 新建工作流」，比如：雷达无数据/报错 → 跑确认异常脚本 → 确认闪退则自动启动雷达。</td></tr>';
+  } else {
+    body.innerHTML = list.map((wf) => {
+      const tripped = circuits.filter((c) => c.workflowId === wf.id && c.tripped);
+      const chain = (wf.steps || []).map((st, i) =>
+        (i ? '<span class="arr">→</span>' : "") + '<span class="fb-pill">' + esc(st.name || ("步骤" + (i + 1))) + "</span>"
+      ).join("");
+      const p = wf.policy || {};
+      const meta = "防抖 " + (p.holdSeconds || 0) + "s · 冷却 " + (p.cooldownSeconds || 0) + "s · 熔断 " + (p.maxRetries ? p.maxRetries + "次" : "不限");
+      const tripHtml = tripped.length
+        ? '<div style="margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="fb-pill bad">已熔断 ' + tripped.length + ' 台（' + esc(tripped.map((c) => c.agentName || c.agentId).join("、")) + '）</span>' +
+          '<button class="btn small" data-wf-reset="' + esc(wf.id) + '" type="button">重置熔断</button></div>'
+        : "";
+      return "<tr>" +
+        '<td><div style="display:flex;align-items:center;gap:10px">' +
+        '<label class="wf-switch" title="' + (wf.enabled ? "已启用" : "已停用") + '"><input type="checkbox" data-wf-toggle="' + esc(wf.id) + '"' + (wf.enabled ? " checked" : "") + '><span class="track"></span></label>' +
+        '<div><b>' + esc(wf.name) + "</b>" + (wf.description ? '<div style="font-size:12px;color:var(--fb-muted)">' + esc(wf.description) + "</div>" : "") + "</div></div></td>" +
+        '<td><span class="fb-pill info">' + esc(wfTriggerSummary(wf.trigger)) + "</span></td>" +
+        '<td><div class="wf-chain">' + chain + "</div></td>" +
+        '<td><div class="wf-meta-num">' + esc(meta) + "</div>" + tripHtml + "</td>" +
+        '<td class="ops">' +
+        '<button class="btn small" data-wf-test="' + esc(wf.id) + '" type="button">测试</button>' +
+        '<button class="btn small" data-wf-edit="' + esc(wf.id) + '" type="button">编辑</button>' +
+        '<button class="btn small ghost-danger" data-wf-del="' + esc(wf.id) + '" type="button">删除</button>' +
+        "</td></tr>";
+    }).join("");
+  }
+
+  // Render workflow runs
+  const runs = state.workflowRuns || [];
+  const rbody = $("wfRunRows");
+  if (!runs.length) {
+    rbody.innerHTML = '<tr><td colspan="6" class="empty">还没有工作流运行记录。</td></tr>';
+    $("wfRunDrawer").hidden = true;
+    return;
+  }
+  rbody.innerHTML = runs.map((r) => {
+    const stepsHtml = '<div class="wf-chain">' + (r.steps || []).map((s, i) => (i ? '<span class="arr">→</span>' : "") + stepStatusPill(s)).join("") + "</div>";
+    const targetTxt = esc(r.agentName || r.agentId) + (r.radarName ? ' <span class="fb-pill">雷达 ' + esc(r.radarName) + "</span>" : "");
+    return '<tr class="' + (viewingWfRunId === r.id ? "sel" : "") + '">' +
+      "<td><b>" + esc(r.workflowName) + "</b>" + (r.manual ? ' <span class="fb-pill">测试</span>' : "") +
+      (r.error ? '<div style="font-size:12px;color:var(--fb-red-text)">' + esc(r.error) + "</div>" : "") + "</td>" +
+      "<td>" + targetTxt + "</td>" +
+      "<td>" + stepsHtml + "</td>" +
+      "<td>" + statusPill(r) + "</td>" +
+      '<td class="mono">' + esc(when(r.createdAt)) + "</td>" +
+      '<td class="ops"><button class="btn small" data-wfrun-view="' + esc(r.id) + '" type="button">详情</button></td></tr>';
+  }).join("");
+  renderWfRunDrawer();
+}
+
+function renderWfRunDrawer() {
+  const drawer = $("wfRunDrawer");
+  const r = (state.workflowRuns || []).find((x) => x.id === viewingWfRunId);
+  if (!r) { drawer.hidden = true; return; }
+  drawer.hidden = false;
+  $("wfRunDrawerTitle").innerHTML = esc(r.workflowName) + " · " + esc(r.agentName || r.agentId) + " " + statusPill(r);
+  $("wfRunDrawerMeta").innerHTML =
+    '<span class="fb-pill info">' + esc(r.triggerSummary || r.triggerSource || "") + "</span>" +
+    (r.radarName ? '<span class="fb-pill">雷达 ' + esc(r.radarName) + "</span>" : "") +
+    '<span class="mono" style="color:var(--fb-muted)">开始 ' + esc(when(r.createdAt)) + "</span>";
+  $("wfRunDrawerSteps").innerHTML = (r.steps || []).map((s, i) => {
+    const outKeys = Object.keys(s.varsOut || {});
+    const varsHtml = outKeys.length
+      ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + outKeys.map((k) => '<span class="fb-pill info">' + esc(k) + "=" + esc(s.varsOut[k]) + "</span>").join("") + "</div>"
+      : "";
+    const note = s.skipReason
+      ? '<div style="font-size:12px;color:var(--fb-muted)">' + esc(s.skipReason) + "</div>"
+      : (s.error ? '<div style="font-size:12px;color:var(--fb-red-text)">' + esc(s.error) + "</div>" : "");
+    return '<div class="wf-detail-row"><div class="wf-detail-info">' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>#' + (i + 1) + " " + esc(s.name) + '</b><span class="mono" style="color:var(--fb-muted)">' + esc(s.flowName || s.flowId) + "</span>" + stepStatusPill(s) + "</div>" +
+      note + varsHtml + "</div>" +
+      (s.jobId ? '<button class="btn small" data-jump-job="' + esc(s.jobId) + '" type="button">查看节点日志</button>' : "") +
+      "</div>";
+  }).join("");
+}
+
+$("btnCloseWfRun").onclick = () => { viewingWfRunId = ""; renderWorkflows(); };
+$("wfRunDrawerSteps").addEventListener("click", (e) => {
+  const jb = e.target.closest("[data-jump-job]");
+  if (!jb) return;
+  viewingJobId = jb.dataset.jumpJob;
+  showTab("dispatch", true);
+  renderJobs();
+});
+$("wfRunRows").addEventListener("click", (e) => {
+  const vb = e.target.closest("[data-wfrun-view]");
+  if (vb) { viewingWfRunId = vb.dataset.wfrunView; renderWorkflows(); }
+});
+$("btnClearWfRuns").onclick = async () => {
+  try {
+    const r = await invoke("workflow.clearRuns");
+    toast("已清理 " + ((r && r.removed) || 0) + " 条工作流记录");
+    await refresh();
+  } catch (e) { toast(errText(e), "error"); }
+};
+
+$("wfRows").addEventListener("change", async (e) => {
+  const cb = e.target.closest("[data-wf-toggle]");
+  if (!cb) return;
+  try {
+    await invoke("workflow.toggle", { id: cb.dataset.wfToggle, enabled: cb.checked });
+    toast(cb.checked ? "工作流已启用" : "工作流已停用");
+    await refresh();
+  } catch (err) {
+    cb.checked = !cb.checked;
+    toast(errText(err), "error");
+  }
+});
+$("wfRows").addEventListener("click", async (e) => {
+  const rb = e.target.closest("[data-wf-reset]");
+  if (rb) {
+    try {
+      await invoke("workflow.resetCircuit", { workflowId: rb.dataset.wfReset });
+      toast("已重置熔断状态");
+      await refresh();
+    } catch (err) { toast(errText(err), "error"); }
+    return;
+  }
+  const tb = e.target.closest("[data-wf-test]");
+  if (tb) { openWfTestModal(tb.dataset.wfTest); return; }
+  const eb = e.target.closest("[data-wf-edit]");
+  if (eb) {
+    const wf = (state.workflows || []).find((x) => x.id === eb.dataset.wfEdit);
+    if (wf) openWfModal(wf);
+    return;
+  }
+  const db = e.target.closest("[data-wf-del]");
+  if (db) {
+    try {
+      await invoke("workflow.delete", { id: db.dataset.wfDel });
+      toast("已删除工作流");
+      await refresh();
+    } catch (err) { toast(errText(err), "error"); }
+  }
+});
+
+/* Workflow Editor Modal */
+let wfEditId = "";
+let wfConds = [];
+let wfSteps = [];
+let wfSelectedAgents = new Set();
+
+function varsObjToText(obj) {
+  return Object.entries(obj || {}).map(([k, v]) => k + "=" + v).join("\n");
+}
+function textToVarsObj(txt) {
+  const out = {};
+  for (const line of String(txt || "").split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || !t.includes("=")) continue;
+    const i = t.indexOf("=");
+    const k = t.slice(0, i).trim();
+    if (k) out[k] = t.slice(i + 1).trim();
+  }
+  return out;
+}
+
+function renderWfConds() {
+  const ttype = $("wfTrigType").value;
+  const isSched = ttype === "schedule";
+  $("wfTrigCondWrap").hidden = isSched;
+  $("wfSchedWrap").hidden = !isSched;
+  for (const b of $("wfRadarPresets").querySelectorAll("[data-preset]")) {
+    b.hidden = ttype !== "radar_state";
+  }
+  if (isSched) {
+    const isInt = $("wfSchedMode").value === "interval";
+    $("wfSchedTimeField").hidden = isInt;
+    $("wfSchedIntField").hidden = !isInt;
+    return;
+  }
+  const fields = ttype === "radar_state" ? RADAR_FIELDS : LABEL_FIELDS;
+  const box = $("wfCondList");
+  if (!wfConds.length) {
+    wfConds.push({ field: fields[0][0], op: "eq", value: ttype === "radar_state" ? "error" : "雷达异常" });
+  }
+  box.innerHTML = wfConds.map((c, i) => {
+    const fieldOpts = fields.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (c.field === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("");
+    const opOpts = COND_OPS.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (c.op === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("");
+    const hideVal = c.op === "not_empty" || c.op === "is_empty";
+    return '<div class="cond-row" data-ci="' + i + '">' +
+      '<select class="inp" data-ck="field">' + fieldOpts + "</select>" +
+      '<select class="inp" data-ck="op">' + opOpts + "</select>" +
+      '<input class="inp mono" data-ck="value" value="' + esc(c.value || "") + '" placeholder="比较值"' + (hideVal ? " disabled" : "") + ">" +
+      '<button class="btn small ghost-danger" data-cdel="' + i + '" type="button">删</button></div>';
+  }).join("");
+}
+
+function renderWfPcChecks() {
+  const mode = $("wfTargetMode").value;
+  const box = $("wfPcChecks");
+  box.hidden = mode !== "selected";
+  if (mode !== "selected") return;
+  const execId = activeExecutorAgentId();
+  const agents = (state.agents || []).filter((a) => a.id !== execId);
+  if (!agents.length) {
+    box.innerHTML = '<span style="color:var(--fb-muted);font-size:12px">暂无可选电脑</span>';
+    return;
+  }
+  box.innerHTML = agents.map((a) =>
+    '<label class="chk-line"><input type="checkbox" data-wf-pc="' + esc(a.id) + '"' + (wfSelectedAgents.has(a.id) ? " checked" : "") + ">" + esc(pcName(a)) + "</label>"
+  ).join("");
+}
+
+function renderWfSteps() {
+  const flows = state.flows || [];
+  const box = $("wfStepList");
+  if (!wfSteps.length) {
+    wfSteps.push({ id: "step_1", name: "确认异常", flowId: flows[0] ? flows[0].id : "", varsText: "", timeoutSeconds: 180, runIf: [], onError: "fail" });
+  }
+  box.innerHTML = wfSteps.map((st, idx) => {
+    const flowOpts = flows.length
+      ? flows.map((f) => '<option value="' + esc(f.id) + '"' + (st.flowId === f.id ? " selected" : "") + ">" + esc(f.name) + "</option>").join("")
+      : '<option value="">（流程库为空，请先上传流程）</option>';
+    const runIfRows = (st.runIf || []).map((rc, ri) => {
+      const opOpts = COND_OPS.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (rc.op === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("");
+      return '<div class="runif-row" data-ri="' + ri + '">' +
+        '<select class="inp" data-rk="source">' +
+        '<option value="prev"' + (rc.source === "prev" ? " selected" : "") + ">上一步 prev</option>" +
+        '<option value="vars"' + (rc.source === "vars" ? " selected" : "") + ">累计 vars</option>" +
+        '<option value="trigger"' + (rc.source === "trigger" ? " selected" : "") + ">触发 trigger</option></select>" +
+        '<input class="inp mono" data-rk="key" value="' + esc(rc.key || "") + '" placeholder="变量名如 status">' +
+        '<select class="inp" data-rk="op">' + opOpts + "</select>" +
+        '<input class="inp mono" data-rk="value" value="' + esc(rc.value || "") + '" placeholder="值如 闪退">' +
+        '<button class="btn small ghost-danger" data-rdel="' + ri + '" type="button">删</button></div>';
+    }).join("");
+    return '<div class="step-item" data-si="' + idx + '">' +
+      '<div class="step-hd">' +
+      '<span class="step-idx">' + (idx + 1) + "</span>" +
+      '<input class="inp" data-sk="name" value="' + esc(st.name || "") + '" placeholder="步骤名（如 确认异常）">' +
+      '<select class="inp" data-sk="flowId">' + flowOpts + "</select>" +
+      '<input class="inp mono" data-sk="timeoutSeconds" type="number" min="10" max="3600" value="' + esc(st.timeoutSeconds || 180) + '" title="超时秒数">' +
+      '<select class="inp" data-sk="onError"><option value="fail"' + (st.onError !== "continue" ? " selected" : "") + '>出错终止</option><option value="continue"' + (st.onError === "continue" ? " selected" : "") + ">出错继续</option></select>" +
+      '<button class="btn small ghost-danger" data-sdel="' + idx + '" type="button">删</button></div>' +
+      '<div class="step-sub-grid">' +
+      '<div><div class="step-sub-lbl"><span>前置执行条件（留空则无条件执行）</span><button class="btn small" data-sadd-runif="' + idx + '" type="button">+ 条件</button></div>' +
+      (runIfRows || '<div style="font-size:11.5px;color:var(--fb-faint)">无前置条件：上一步跑完即执行本步</div>') + "</div>" +
+      '<div><div class="step-sub-lbl"><span>传入流程参数（每行 key=value，支持 {{trigger.radar}} / {{prev.xxx}}）</span></div>' +
+      '<textarea class="step-vars-ta" data-sk="varsText" placeholder="例：\nradar={{trigger.radar}}\nreason={{prev.status}}">' + esc(st.varsText || "") + "</textarea></div>" +
+      "</div></div>";
+  }).join("");
+}
+
+function openWfModal(existing) {
+  wfEditId = existing ? existing.id : "";
+  $("wfModalTitle").textContent = existing ? "编辑工作流" : "新建自动工作流";
+  $("wfName").value = existing ? existing.name : "";
+  $("wfDesc").value = existing ? (existing.description || "") : "";
+  $("wfEnabled").checked = existing ? !!existing.enabled : true;
+
+  const tr = (existing && existing.trigger) || { type: "radar_state", conditions: [{ field: "reportedState", op: "eq", value: "error" }] };
+  $("wfTrigType").value = tr.type || "radar_state";
+  $("wfSchedMode").value = tr.scheduleMode || "daily";
+  $("wfSchedTime").value = tr.scheduleTime || "09:00";
+  $("wfSchedInt").value = tr.intervalMinutes || 30;
+  wfConds = (tr.conditions || []).map((c) => ({ ...c }));
+
+  const pol = (existing && existing.policy) || {};
+  $("wfHoldSec").value = pol.holdSeconds !== undefined ? pol.holdSeconds : 15;
+  $("wfCoolSec").value = pol.cooldownSeconds !== undefined ? pol.cooldownSeconds : 300;
+  $("wfMaxRetry").value = pol.maxRetries !== undefined ? pol.maxRetries : 3;
+  $("wfTargetMode").value = pol.targetMode || "all";
+  wfSelectedAgents = new Set(pol.agentIds || []);
+  $("wfSkipCtrl").checked = existing ? !!pol.skipWhenControlled : true;
+  $("wfSkipBusy").checked = existing ? !!pol.skipWhenBusy : true;
+  $("wfNotifyFail").checked = existing ? !!pol.notifyOnFailure : true;
+
+  const flows = state.flows || [];
+  wfSteps = existing && (existing.steps || []).length
+    ? existing.steps.map((s) => ({
+      id: s.id,
+      name: s.name,
+      flowId: s.flowId,
+      varsText: varsObjToText(s.vars),
+      timeoutSeconds: s.timeoutSeconds || 180,
+      runIf: (s.runIf || []).map((rc) => ({ ...rc })),
+      onError: s.onError || "fail",
+    }))
+    : [
+      { id: "step_1", name: "确认异常", flowId: flows[0] ? flows[0].id : "", varsText: "", timeoutSeconds: 180, runIf: [], onError: "fail" },
+      { id: "step_2", name: "打开脚本启动", flowId: flows[1] ? flows[1].id : (flows[0] ? flows[0].id : ""), varsText: "", timeoutSeconds: 180, runIf: [{ source: "prev", key: "status", op: "eq", value: "闪退" }], onError: "fail" },
+    ];
+
+  renderWfConds();
+  renderWfPcChecks();
+  renderWfSteps();
+  $("wfMask").classList.add("show");
+}
+function closeWfModal() { $("wfMask").classList.remove("show"); }
+
+$("btnNewWorkflow").onclick = () => openWfModal(null);
+$("wfCancel").onclick = closeWfModal;
+$("wfMask").addEventListener("click", (e) => { if (e.target === $("wfMask")) closeWfModal(); });
+$("wfTrigType").addEventListener("change", () => { wfConds = []; renderWfConds(); });
+$("wfSchedMode").addEventListener("change", renderWfConds);
+$("wfTargetMode").addEventListener("change", renderWfPcChecks);
+$("wfPcChecks").addEventListener("change", (e) => {
+  const cb = e.target.closest("[data-wf-pc]");
+  if (!cb) return;
+  if (cb.checked) wfSelectedAgents.add(cb.dataset.wfPc);
+  else wfSelectedAgents.delete(cb.dataset.wfPc);
+});
+$("btnAddCond").onclick = () => {
+  const fields = $("wfTrigType").value === "radar_state" ? RADAR_FIELDS : LABEL_FIELDS;
+  wfConds.push({ field: fields[0][0], op: "eq", value: "" });
+  renderWfConds();
+};
+$("wfRadarPresets").addEventListener("click", (e) => {
+  const pb = e.target.closest("[data-preset]");
+  if (!pb) return;
+  const p = pb.dataset.preset;
+  if (p === "radar_error") wfConds = [{ field: "reportedState", op: "eq", value: "error" }];
+  else if (p === "radar_silence") wfConds = [{ field: "desiredState", op: "eq", value: "running" }, { field: "dataSilenceSeconds", op: "gte", value: "60" }];
+  else if (p === "radar_stopped") wfConds = [{ field: "desiredState", op: "eq", value: "running" }, { field: "reportedState", op: "eq", value: "stopped" }];
+  renderWfConds();
+});
+$("wfCondList").addEventListener("input", (e) => {
+  const el = e.target.closest("[data-ck]");
+  if (!el) return;
+  const idx = Number(el.closest("[data-ci]").dataset.ci);
+  if (wfConds[idx]) wfConds[idx][el.dataset.ck] = el.value;
+  if (el.dataset.ck === "op") renderWfConds();
+});
+$("wfCondList").addEventListener("click", (e) => {
+  const del = e.target.closest("[data-cdel]");
+  if (!del) return;
+  wfConds.splice(Number(del.dataset.cdel), 1);
+  renderWfConds();
+});
+$("btnAddStep").onclick = () => {
+  const flows = state.flows || [];
+  wfSteps.push({ id: "step_" + (wfSteps.length + 1), name: "步骤 " + (wfSteps.length + 1), flowId: flows[0] ? flows[0].id : "", varsText: "", timeoutSeconds: 180, runIf: [], onError: "fail" });
+  renderWfSteps();
+};
+$("wfStepList").addEventListener("input", (e) => {
+  const stEl = e.target.closest(".step-item");
+  if (!stEl) return;
+  const si = Number(stEl.dataset.si);
+  const rk = e.target.closest("[data-rk]");
+  if (rk) {
+    const ri = Number(rk.closest("[data-ri]").dataset.ri);
+    if (wfSteps[si] && wfSteps[si].runIf[ri]) wfSteps[si].runIf[ri][rk.dataset.rk] = rk.value;
+    return;
+  }
+  const sk = e.target.closest("[data-sk]");
+  if (sk && wfSteps[si]) {
+    wfSteps[si][sk.dataset.sk] = sk.dataset.sk === "timeoutSeconds" ? Number(sk.value || 180) : sk.value;
+  }
+});
+$("wfStepList").addEventListener("click", (e) => {
+  const addR = e.target.closest("[data-sadd-runif]");
+  if (addR) {
+    const si = Number(addR.dataset.saddRunif);
+    if (!wfSteps[si].runIf) wfSteps[si].runIf = [];
+    wfSteps[si].runIf.push({ source: "prev", key: "status", op: "eq", value: "" });
+    renderWfSteps();
+    return;
+  }
+  const delR = e.target.closest("[data-rdel]");
+  if (delR) {
+    const si = Number(delR.closest(".step-item").dataset.si);
+    wfSteps[si].runIf.splice(Number(delR.dataset.rdel), 1);
+    renderWfSteps();
+    return;
+  }
+  const delS = e.target.closest("[data-sdel]");
+  if (delS) {
+    if (wfSteps.length <= 1) { toast("至少保留 1 个执行步骤", "error"); return; }
+    wfSteps.splice(Number(delS.dataset.sdel), 1);
+    renderWfSteps();
+  }
+});
+
+$("wfSave").onclick = async () => {
+  const name = $("wfName").value.trim();
+  if (!name) { toast("请填写工作流名称", "error"); return; }
+  const trigType = $("wfTrigType").value;
+  const payload = {
+    id: wfEditId,
+    name,
+    description: $("wfDesc").value.trim(),
+    enabled: $("wfEnabled").checked,
+    trigger: {
+      type: trigType,
+      conditions: trigType === "schedule" ? [] : wfConds.filter((c) => c.field),
+      scheduleMode: $("wfSchedMode").value,
+      scheduleTime: $("wfSchedTime").value.trim(),
+      intervalMinutes: Number($("wfSchedInt").value || 30),
+    },
+    policy: {
+      holdSeconds: Number($("wfHoldSec").value || 0),
+      cooldownSeconds: Number($("wfCoolSec").value || 0),
+      maxRetries: Number($("wfMaxRetry").value || 0),
+      targetMode: $("wfTargetMode").value,
+      agentIds: [...wfSelectedAgents],
+      skipWhenControlled: $("wfSkipCtrl").checked,
+      skipWhenBusy: $("wfSkipBusy").checked,
+      notifyOnFailure: $("wfNotifyFail").checked,
+    },
+    steps: wfSteps.map((s, idx) => ({
+      id: s.id || ("step_" + (idx + 1)),
+      name: String(s.name || ("步骤 " + (idx + 1))).trim(),
+      flowId: s.flowId,
+      vars: textToVarsObj(s.varsText),
+      timeoutSeconds: Number(s.timeoutSeconds || 180),
+      runIf: (s.runIf || []).filter((rc) => String(rc.key || "").trim() !== ""),
+      onError: s.onError || "fail",
+    })),
+  };
+  try {
+    await invoke("workflow.save", payload);
+    closeWfModal();
+    toast("工作流已保存");
+    await refresh();
+  } catch (err) { toast(errText(err), "error"); }
+};
+
+/* Test Workflow Modal */
+let wfTestingId = "";
+function openWfTestModal(wfId) {
+  wfTestingId = wfId;
+  const wf = (state.workflows || []).find((x) => x.id === wfId);
+  $("wfTestTitle").textContent = "测试运行：" + ((wf && wf.name) || wfId);
+  const execId = activeExecutorAgentId();
+  const candidates = (state.agents || []).filter((a) => a.online && a.id !== execId);
+  const sel = $("wfTestAgent");
+  if (!candidates.length) {
+    sel.innerHTML = '<option value="">（当前没有可用的在线目标电脑）</option>';
+    $("wfTestGo").disabled = true;
+  } else {
+    sel.innerHTML = candidates.map((a) => '<option value="' + esc(a.id) + '">' + esc(pcName(a)) + "</option>").join("");
+    $("wfTestGo").disabled = false;
+  }
+  $("wfTestMask").classList.add("show");
+}
+$("wfTestCancel").onclick = () => $("wfTestMask").classList.remove("show");
+$("wfTestMask").addEventListener("click", (e) => { if (e.target === $("wfTestMask")) $("wfTestMask").classList.remove("show"); });
+$("wfTestGo").onclick = async () => {
+  const agentId = $("wfTestAgent").value;
+  if (!wfTestingId || !agentId) return;
+  try {
+    const r = await invoke("workflow.test", { workflowId: wfTestingId, agentId });
+    $("wfTestMask").classList.remove("show");
+    if (r && r.run && r.run.id) viewingWfRunId = r.run.id;
+    toast("已开始测试运行工作流");
+    await refresh();
+  } catch (err) { toast(errText(err), "error"); }
+};
+
+/* Radar <-> FlyLan Bindings Modal */
+$("btnOpenBindings").onclick = () => {
+  const radars = state.radars || [];
+  const execId = activeExecutorAgentId();
+  const agents = (state.agents || []).filter((a) => a.id !== execId);
+  const manual = state.radarBindings || {};
+  const box = $("bindList");
+  if (!radars.length) {
+    box.innerHTML = '<div class="empty">当前未读取到雷达实例（请确认 RadarPackage 的「雷达实例」插件已启用且至少有 1 台雷达）。</div>';
+  } else {
+    box.innerHTML = radars.map((r) => {
+      const curManual = manual[r.id] || "";
+      const opts = '<option value="">自动同名匹配' + (r.boundAuto && r.boundAgentName ? "（当前：" + esc(r.boundAgentName) + "）" : "（未匹配）") + "</option>" +
+        agents.map((a) => '<option value="' + esc(a.id) + '"' + (curManual === a.id ? " selected" : "") + ">" + esc(pcName(a)) + "</option>").join("");
+      return '<div class="bind-row"><div><b>' + esc(r.name || r.id) + '</b><div class="mono" style="color:var(--fb-muted)">状态 ' + esc(r.reportedState || "–") + " · 无数据 " + (r.dataSilenceSeconds || 0) + 's</div></div><span style="color:var(--fb-faint)">→</span><select class="inp" data-bind-radar="' + esc(r.id) + '">' + opts + "</select></div>";
+    }).join("");
+  }
+  $("bindMask").classList.add("show");
+};
+$("bindCancel").onclick = () => $("bindMask").classList.remove("show");
+$("bindMask").addEventListener("click", (e) => { if (e.target === $("bindMask")) $("bindMask").classList.remove("show"); });
+$("bindSave").onclick = async () => {
+  const bindings = {};
+  for (const sel of $("bindList").querySelectorAll("[data-bind-radar]")) {
+    if (sel.value) bindings[sel.dataset.bindRadar] = sel.value;
+  }
+  try {
+    await invoke("workflow.saveBindings", { bindings });
+    $("bindMask").classList.remove("show");
+    toast("雷达与电脑绑定已保存");
+    await refresh();
+  } catch (err) { toast(errText(err), "error"); }
+};
 
 $("btnRefresh").onclick = () => refresh();
 refresh();

@@ -286,6 +286,9 @@ func TestFlowLifecycleAndRunnerGateway(t *testing.T) {
 		t.Fatalf("newWorker: %v", err)
 	}
 	w.callPlugin = func(ctx context.Context, pluginID, method string, payload json.RawMessage) (json.RawMessage, error) {
+		if pluginID == "radar.instances" {
+			return nil, context.DeadlineExceeded
+		}
 		if pluginID != "fly.lan" {
 			t.Fatalf("unexpected target plugin: %s", pluginID)
 		}

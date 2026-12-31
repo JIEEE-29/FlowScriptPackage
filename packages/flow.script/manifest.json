@@ -2,7 +2,7 @@
   "apiVersion": "v1",
   "id": "flow.script",
   "name": "自动脚本",
-  "version": "0.2.0-pre.3",
+  "version": "0.3.0-pre.1",
   "package": {
     "id": "flylan",
     "name": "FlyLan",
@@ -10,18 +10,37 @@
   },
   "kernel": ">=0.8.7",
   "runtime": 2,
-  "description": "与 FlyLan 联动的自动化脚本调度插件：在网页上传专用 FlowRunner 执行器包并一键静默部署到任意 FlyLan 在线电脑，上传单文件 .json 流程包修改参数直接执行，支持实时日志回显与一键强停。",
+  "description": "与 FlyLan 和雷达业务联动的自动化脚本与工作流引擎：网页托管独立 FlowRunner 一键静默部署到指定 FlyLan 电脑；支持多步串联工作流（雷达异常/断流、屏幕识别标签、定时触发 → 确认脚本 → 条件分支启动脚本）、自定义防抖/冷却/熔断与失败铃声消息提醒。",
   "activation": "on-demand",
   "binary": "bin/worker",
-  "permissions": [],
+  "permissions": [
+    "messages:publish",
+    "sounds"
+  ],
   "dependencies": [
     {
       "id": "fly.lan",
       "version": ">=1.2.1"
+    },
+    {
+      "id": "radar.instances",
+      "optional": true
     }
   ],
   "contributes": {
     "web": true,
+    "sounds": [
+      {
+        "id": "workflow_failed",
+        "label": "工作流修复失败",
+        "description": "自动工作流执行出错或连续失败达到上限触发熔断时响",
+        "detailLabel": "工作流",
+        "color": "red",
+        "icon": "alert",
+        "defaultSound": "builtin:dudu",
+        "order": 820
+      }
+    ],
     "pages": [
       {
         "id": "plugin:flow.script",
@@ -33,7 +52,7 @@
         "actions": [
           {
             "id": "script.state",
-            "label": "查看脚本库、执行器、在线电脑与任务状态",
+            "label": "查看脚本库、工作流、执行器、在线电脑与任务状态",
             "method": "script.state",
             "readOnly": true
           },
@@ -115,6 +134,43 @@
             "label": "查看副机执行器部署与运行日志",
             "method": "script.executorLogs",
             "readOnly": true
+          },
+          {
+            "id": "workflow.save",
+            "label": "新建或保存自动工作流规则",
+            "method": "workflow.save"
+          },
+          {
+            "id": "workflow.toggle",
+            "label": "启用或停用自动工作流",
+            "method": "workflow.toggle"
+          },
+          {
+            "id": "workflow.delete",
+            "label": "删除自动工作流规则",
+            "method": "workflow.delete",
+            "confirm": "确定删除这条工作流规则？",
+            "danger": true
+          },
+          {
+            "id": "workflow.test",
+            "label": "在指定电脑上立即测试运行工作流",
+            "method": "workflow.test"
+          },
+          {
+            "id": "workflow.resetCircuit",
+            "label": "重置工作流熔断与失败计数",
+            "method": "workflow.resetCircuit"
+          },
+          {
+            "id": "workflow.clearRuns",
+            "label": "清空已结束的工作流记录",
+            "method": "workflow.clearRuns"
+          },
+          {
+            "id": "workflow.saveBindings",
+            "label": "保存雷达实例与 FlyLan 电脑绑定关系",
+            "method": "workflow.saveBindings"
           }
         ]
       }
