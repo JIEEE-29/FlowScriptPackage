@@ -233,17 +233,31 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 .wf-pc-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-sm, 8px); background: var(--fb-soft); max-height: 120px; overflow-y: auto; }
 
 .step-list { display: flex; flex-direction: column; gap: 10px; }
-.step-item { border: 1px solid var(--fb-line); border-radius: var(--fb-radius-inner, 12px); background: var(--fb-soft); padding: 12px; }
-.step-hd { display: grid; grid-template-columns: auto 1fr 1.2fr 86px 98px auto; gap: 6px; align-items: center; margin-bottom: 8px; }
-.step-hd .inp, .step-hd select.inp { height: 32px; font-size: 12.5px; }
-.step-idx { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--fb-accent-soft, var(--fb-green-soft));
+.step-item { border: 1px solid var(--fb-line); border-radius: var(--fb-radius-inner, 12px); background: var(--fb-soft); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.step-hd { display: grid; grid-template-columns: auto 1fr 1.25fr auto; gap: 8px; align-items: center; }
+.step-hd .inp, .step-hd select.inp { height: 34px; font-size: 13px; }
+.step-idx { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fb-accent-soft, var(--fb-green-soft));
   color: var(--fb-accent-text, var(--fb-green-text)); font: 700 12px var(--fb-mono); }
-.step-sub-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; align-items: start; }
-.step-sub-lbl { font-size: 11.5px; font-weight: 600; color: var(--fb-muted); margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.runif-row { display: grid; grid-template-columns: 84px 1fr 78px 1fr auto; gap: 5px; margin-bottom: 5px; align-items: center; }
-.runif-row .inp, .runif-row select.inp { height: 28px; font-size: 12px; padding: 0 6px; }
-.step-vars-ta { width: 100%; min-height: 58px; padding: 6px 8px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-sm, 8px);
-  font: 12px/1.45 var(--fb-mono); color: var(--fb-text); background: var(--fb-card); resize: vertical; }
+.step-block { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--fb-line-soft); }
+.step-row-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--fb-text-2); }
+.step-row-inline select.inp { width: auto; height: 30px; font-size: 12.5px; }
+.step-tip { font-size: 12px; color: var(--fb-muted); line-height: 1.5; }
+.runif-row { display: grid; grid-template-columns: 146px 1fr 94px 1fr auto; gap: 6px; align-items: center; }
+.runif-row .inp, .runif-row select.inp { height: 30px; font-size: 12.5px; padding: 0 8px; }
+.step-params-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.step-param-field { display: flex; flex-direction: column; gap: 4px; }
+.step-param-field label { font-size: 12px; font-weight: 600; color: var(--fb-text-2); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.step-param-field input { height: 30px; font-size: 12.5px; }
+.step-quick-tags { display: inline-flex; gap: 4px; }
+.step-tag-btn { border: 1px solid var(--fb-line); background: var(--fb-card); color: var(--fb-muted); border-radius: var(--fb-radius-sm, 8px);
+  padding: 1px 6px; font-size: 11px; cursor: pointer; }
+.step-tag-btn:hover { color: var(--fb-text); border-color: var(--fb-line-strong, var(--fb-line)); }
+.step-adv > summary { cursor: pointer; font-size: 12px; color: var(--fb-muted); user-select: none; list-style: none; display: inline-flex; align-items: center; gap: 5px; }
+.step-adv > summary::-webkit-details-marker { display: none; }
+.step-adv > summary:hover { color: var(--fb-text); }
+.step-adv-body { margin-top: 8px; display: grid; grid-template-columns: 150px 1fr; gap: 8px; align-items: end; }
+.step-adv-body .field { margin-bottom: 0; }
+.step-adv-body .inp, .step-adv-body select.inp { height: 30px; font-size: 12.5px; }
 
 .wf-detail-steps { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
 .wf-detail-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 8px 10px;
@@ -260,12 +274,11 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 
 @media (max-width: 920px) {
   .fb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dispatch-grid, .step-sub-grid { grid-template-columns: 1fr; }
-  .step-hd { grid-template-columns: auto 1fr 1fr auto; }
+  .dispatch-grid, .step-params-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
   body { padding: 16px; }
-  .exec-form, .wf-grid-3, .wf-grid-2, .cond-row, .runif-row, .bind-row { grid-template-columns: 1fr; }
+  .exec-form, .wf-grid-3, .wf-grid-2, .cond-row, .runif-row, .bind-row, .step-hd, .step-adv-body { grid-template-columns: 1fr; }
   .kv { grid-template-columns: 1fr; }
   .param-row { grid-template-columns: 1fr 1fr; }
 }
@@ -694,8 +707,8 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 
     <div class="wf-sec">
       <div class="wf-sec-title">
-        <span>多步串联执行管道（按顺序执行，可引用上一步输出变量）</span>
-        <button class="btn small" id="btnAddStep" type="button">+ 添加步骤</button>
+        <span>按顺序执行的步骤</span>
+        <button class="btn small" id="btnAddStep" type="button">+ 添加一步</button>
       </div>
       <div class="step-list" id="wfStepList"></div>
     </div>
@@ -1860,33 +1873,49 @@ async function refresh() {
 
 /* ==================== Workflows UI ==================== */
 const RADAR_FIELDS = [
-  ["reportedState", "上报状态 (reportedState)"],
-  ["dataSilenceSeconds", "无数据秒数 (dataSilenceSeconds)"],
-  ["desiredState", "期望状态 (desiredState)"],
-  ["gameState", "对局状态 (gameState)"],
-  ["reportedMessage", "报错信息 (reportedMessage)"],
-  ["commandStatus", "命令状态 (commandStatus)"],
-  ["name", "雷达名称 (name)"],
+  ["reportedState", "雷达运行状态"],
+  ["dataSilenceSeconds", "雷达无数据时长（秒）"],
+  ["desiredState", "雷达期望状态"],
+  ["gameState", "对局状态"],
+  ["reportedMessage", "雷达报错内容"],
+  ["commandStatus", "下发命令状态"],
+  ["name", "雷达名称"],
 ];
 const LABEL_FIELDS = [
-  ["label", "屏幕标签 (label)"],
-  ["tone", "标签色调 (tone)"],
-  ["detail", "标签详情 (detail)"],
-  ["rule", "命中规则 (rule)"],
-  ["confidence", "置信度 (confidence)"],
-  ["name", "电脑名称 (name)"],
+  ["label", "屏幕识别标签"],
+  ["tone", "标签状态色"],
+  ["detail", "标签说明文字"],
+  ["rule", "命中规则名"],
+  ["confidence", "识别置信度"],
+  ["name", "电脑名称"],
 ];
+const TRIGGER_INFO_FIELDS = [
+  ["radar", "触发的雷达名称"],
+  ["pc", "触发的电脑名称"],
+  ["reportedState", "雷达运行状态"],
+  ["dataSilenceSeconds", "雷达无数据秒数"],
+  ["gameState", "对局状态"],
+  ["label", "屏幕识别标签"],
+];
+const FIELD_VALUE_CHOICES = {
+  reportedState: [["error", "异常报错"], ["stopped", "已停止"], ["running", "运行中"], ["unknown", "未知"]],
+  desiredState: [["running", "运行中"], ["stopped", "已停止"]],
+  commandStatus: [["failed", "失败"], ["pending", "执行中"], ["succeeded", "成功"], ["none", "无"]],
+  tone: [["bad", "异常红"], ["warn", "警告黄"], ["good", "正常绿"], ["info", "信息蓝"], ["muted", "普通灰"]],
+};
+const FIELD_LBL = Object.fromEntries([...RADAR_FIELDS, ...LABEL_FIELDS, ...TRIGGER_INFO_FIELDS]);
+const VAL_LBL = { error: "异常报错", stopped: "已停止", running: "运行中", unknown: "未知", failed: "失败", pending: "执行中", succeeded: "成功", none: "无" };
 const COND_OPS = [
   ["eq", "等于"],
   ["neq", "不等于"],
   ["contains", "包含"],
   ["not_contains", "不包含"],
-  ["in", "属于(逗号隔开)"],
+  ["in", "属于（逗号隔开）"],
   ["gte", "大于等于 ≥"],
   ["gt", "大于 >"],
   ["lte", "小于等于 ≤"],
   ["lt", "小于 <"],
-  ["not_empty", "非空"],
+  ["not_empty", "有内容"],
   ["is_empty", "为空"],
 ];
 const OP_LBL = Object.fromEntries(COND_OPS);
@@ -1899,7 +1928,13 @@ function wfTriggerSummary(t) {
       : ("定时 · 每天 " + (t.scheduleTime || "09:00"));
   }
   const src = t.type === "radar_state" ? "雷达状态" : "屏幕标签";
-  const conds = (t.conditions || []).map((c) => c.field + " " + (OP_LBL[c.op] || c.op) + (c.op === "not_empty" || c.op === "is_empty" ? "" : " " + c.value)).join(" 且 ");
+  const conds = (t.conditions || []).map((c) => {
+    const fl = FIELD_LBL[c.field] || c.field;
+    const ol = OP_LBL[c.op] || c.op;
+    if (c.op === "not_empty" || c.op === "is_empty") return fl + " " + ol;
+    const vl = VAL_LBL[c.value] || c.value;
+    return fl + " " + ol + " " + vl;
+  }).join(" 且 ");
   return src + (conds ? " · " + conds : "");
 }
 
@@ -2108,10 +2143,21 @@ function renderWfConds() {
     const fieldOpts = fields.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (c.field === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("");
     const opOpts = COND_OPS.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (c.op === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("");
     const hideVal = c.op === "not_empty" || c.op === "is_empty";
+    const choices = (!hideVal && (c.op === "eq" || c.op === "neq") && FIELD_VALUE_CHOICES[c.field]) ? FIELD_VALUE_CHOICES[c.field] : null;
+    let valHtml;
+    if (choices) {
+      const hasCur = choices.some(([k]) => k === c.value);
+      const opts = choices.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (c.value === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("") +
+        (!hasCur && c.value ? '<option value="' + esc(c.value) + '" selected>' + esc(c.value) + "</option>" : "");
+      valHtml = '<select class="inp" data-ck="value">' + opts + "</select>";
+    } else {
+      const ph = c.field === "dataSilenceSeconds" ? "如 60（单位：秒）" : (c.field === "label" ? "如 雷达异常" : "填写要匹配的内容");
+      valHtml = '<input class="inp" data-ck="value" value="' + esc(c.value || "") + '" placeholder="' + esc(ph) + '"' + (hideVal ? " disabled" : "") + ">";
+    }
     return '<div class="cond-row" data-ci="' + i + '">' +
       '<select class="inp" data-ck="field">' + fieldOpts + "</select>" +
       '<select class="inp" data-ck="op">' + opOpts + "</select>" +
-      '<input class="inp mono" data-ck="value" value="' + esc(c.value || "") + '" placeholder="比较值"' + (hideVal ? " disabled" : "") + ">" +
+      valHtml +
       '<button class="btn small ghost-danger" data-cdel="' + i + '" type="button">删</button></div>';
   }).join("");
 }
@@ -2134,40 +2180,87 @@ function renderWfPcChecks() {
 
 function renderWfSteps() {
   const flows = state.flows || [];
+  const flowById = new Map(flows.map((f) => [f.id, f]));
   const box = $("wfStepList");
   if (!wfSteps.length) {
-    wfSteps.push({ id: "step_1", name: "确认异常", flowId: flows[0] ? flows[0].id : "", varsText: "", timeoutSeconds: 180, runIf: [], onError: "fail" });
+    wfSteps.push({ id: "step_1", name: "确认异常", flowId: flows[0] ? flows[0].id : "", vars: {}, timeoutSeconds: 180, runIf: [], onError: "fail" });
   }
   box.innerHTML = wfSteps.map((st, idx) => {
     const flowOpts = flows.length
       ? flows.map((f) => '<option value="' + esc(f.id) + '"' + (st.flowId === f.id ? " selected" : "") + ">" + esc(f.name) + "</option>").join("")
       : '<option value="">（流程库为空，请先上传流程）</option>';
-    const runIfRows = (st.runIf || []).map((rc, ri) => {
-      const opOpts = COND_OPS.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (rc.op === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("");
-      return '<div class="runif-row" data-ri="' + ri + '">' +
-        '<select class="inp" data-rk="source">' +
-        '<option value="prev"' + (rc.source === "prev" ? " selected" : "") + ">上一步 prev</option>" +
-        '<option value="vars"' + (rc.source === "vars" ? " selected" : "") + ">累计 vars</option>" +
-        '<option value="trigger"' + (rc.source === "trigger" ? " selected" : "") + ">触发 trigger</option></select>" +
-        '<input class="inp mono" data-rk="key" value="' + esc(rc.key || "") + '" placeholder="变量名如 status">' +
-        '<select class="inp" data-rk="op">' + opOpts + "</select>" +
-        '<input class="inp mono" data-rk="value" value="' + esc(rc.value || "") + '" placeholder="值如 闪退">' +
-        '<button class="btn small ghost-danger" data-rdel="' + ri + '" type="button">删</button></div>';
-    }).join("");
+    const isFirst = idx === 0;
+    const hasCond = (st.runIf || []).length > 0;
+
+    // 1) Plain-Chinese condition block (hidden for step 1 unless it already has a trigger condition)
+    let condHtml = "";
+    if (isFirst && !hasCond) {
+      condHtml = '<div class="step-tip">触发条件满足后，立即执行这一步。</div>';
+    } else {
+      const modeSel = '<div class="step-row-inline"><span>执行时机：</span>' +
+        '<select class="inp" data-scond-mode="' + idx + '">' +
+        '<option value="always"' + (!hasCond ? " selected" : "") + ">" + (isFirst ? "触发后直接执行" : "上一步跑完直接执行") + "</option>" +
+        '<option value="cond"' + (hasCond ? " selected" : "") + ">满足条件才执行（按脚本结果判断）</option></select>" +
+        (hasCond ? '<button class="btn small" data-sadd-runif="' + idx + '" type="button">+ 再加一条</button>' : "") + "</div>";
+
+      const rows = (st.runIf || []).map((rc, ri) => {
+        const src = rc.source || "prev";
+        const opOpts = COND_OPS.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (rc.op === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("");
+        const hideVal = rc.op === "not_empty" || rc.op === "is_empty";
+        const keyHtml = src === "trigger"
+          ? '<select class="inp" data-rk="key">' + TRIGGER_INFO_FIELDS.map(([k, lbl]) => '<option value="' + esc(k) + '"' + (rc.key === k ? " selected" : "") + ">" + esc(lbl) + "</option>").join("") + "</select>"
+          : '<input class="inp" data-rk="key" value="' + esc(rc.key || "") + '" placeholder="变量名（如 结果）">';
+        return '<div class="runif-row" data-ri="' + ri + '">' +
+          '<select class="inp" data-rk="source">' +
+          (!isFirst ? '<option value="prev"' + (src === "prev" ? " selected" : "") + ">上一步脚本的变量</option>" : "") +
+          (!isFirst ? '<option value="vars"' + (src === "vars" ? " selected" : "") + ">前面任意步的变量</option>" : "") +
+          '<option value="trigger"' + (src === "trigger" ? " selected" : "") + ">触发的雷达/电脑信息</option></select>" +
+          keyHtml +
+          '<select class="inp" data-rk="op">' + opOpts + "</select>" +
+          '<input class="inp" data-rk="value" value="' + esc(rc.value || "") + '" placeholder="期望内容（如 闪退）"' + (hideVal ? " disabled" : "") + ">" +
+          '<button class="btn small ghost-danger" data-rdel="' + ri + '" type="button">删</button></div>';
+      }).join("");
+
+      const tip = hasCond
+        ? '<div class="step-tip">说明：在 FlowScript 编辑器里用「设置变量」节点存下判断结果（例如变量名写 <b>结果</b>，内容写 <b>闪退</b>），这里填一样的变量名和内容即可；不满足时会自动跳过这一步。</div>'
+        : "";
+      condHtml = '<div class="step-block">' + modeSel + rows + tip + "</div>";
+    }
+
+    // 2) Auto-rendered flow params (ONLY shown when the chosen flow actually declares params!)
+    const selFlow = flowById.get(st.flowId);
+    const flowParams = (selFlow && selFlow.params) || [];
+    const curVars = st.vars || {};
+    let paramsHtml = "";
+    if (flowParams.length) {
+      paramsHtml = '<div class="step-block"><div class="step-row-inline"><b>这个流程需要填写的参数</b><span style="color:var(--fb-muted)">（留空使用流程默认值）</span></div>' +
+        '<div class="step-params-grid">' +
+        flowParams.map((fp) => {
+          const val = curVars[fp.key] !== undefined ? curVars[fp.key] : "";
+          return '<div class="step-param-field"><label><span>' + esc(fp.label || fp.key) + '</span>' +
+            '<span class="step-quick-tags">' +
+            '<button type="button" class="step-tag-btn" data-sinsert="' + idx + '" data-spkey="' + esc(fp.key) + '" data-sval="{{trigger.radar}}">填入雷达名</button>' +
+            '<button type="button" class="step-tag-btn" data-sinsert="' + idx + '" data-spkey="' + esc(fp.key) + '" data-sval="{{trigger.pc}}">填入电脑名</button>' +
+            '</span></label>' +
+            '<input class="inp" data-spval="' + esc(fp.key) + '" value="' + esc(val) + '" placeholder="' + esc(fp.placeholder || ("默认：" + (fp.default || "空"))) + '"></div>';
+        }).join("") + "</div></div>";
+    }
+
+    // 3) Quiet collapsible timeout & error policy (no bare "180" floating in the header!)
+    const errLbl = st.onError === "continue" ? "出错继续下一步" : "出错停止工作流";
+    const advHtml = '<details class="step-adv"><summary>更多设置（最长等待 ' + esc(st.timeoutSeconds || 180) + " 秒 · " + errLbl + "）</summary>" +
+      '<div class="step-adv-body">' +
+      '<div class="field"><label>最长等待时间（秒）</label><input class="inp mono" data-sk="timeoutSeconds" type="number" min="10" max="3600" value="' + esc(st.timeoutSeconds || 180) + '"></div>' +
+      '<div class="field"><label>这一步执行出错时</label><select class="inp" data-sk="onError"><option value="fail"' + (st.onError !== "continue" ? " selected" : "") + '>停止整条工作流并报错提醒</option><option value="continue"' + (st.onError === "continue" ? " selected" : "") + ">忽略错误，继续执行下一步</option></select></div>" +
+      "</div></details>";
+
     return '<div class="step-item" data-si="' + idx + '">' +
       '<div class="step-hd">' +
       '<span class="step-idx">' + (idx + 1) + "</span>" +
-      '<input class="inp" data-sk="name" value="' + esc(st.name || "") + '" placeholder="步骤名（如 确认异常）">' +
+      '<input class="inp" data-sk="name" value="' + esc(st.name || "") + '" placeholder="给这一步起个名字（如 确认异常）">' +
       '<select class="inp" data-sk="flowId">' + flowOpts + "</select>" +
-      '<input class="inp mono" data-sk="timeoutSeconds" type="number" min="10" max="3600" value="' + esc(st.timeoutSeconds || 180) + '" title="超时秒数">' +
-      '<select class="inp" data-sk="onError"><option value="fail"' + (st.onError !== "continue" ? " selected" : "") + '>出错终止</option><option value="continue"' + (st.onError === "continue" ? " selected" : "") + ">出错继续</option></select>" +
-      '<button class="btn small ghost-danger" data-sdel="' + idx + '" type="button">删</button></div>' +
-      '<div class="step-sub-grid">' +
-      '<div><div class="step-sub-lbl"><span>前置执行条件（留空则无条件执行）</span><button class="btn small" data-sadd-runif="' + idx + '" type="button">+ 条件</button></div>' +
-      (runIfRows || '<div style="font-size:11.5px;color:var(--fb-faint)">无前置条件：上一步跑完即执行本步</div>') + "</div>" +
-      '<div><div class="step-sub-lbl"><span>传入流程参数（每行 key=value，支持 {{trigger.radar}} / {{prev.xxx}}）</span></div>' +
-      '<textarea class="step-vars-ta" data-sk="varsText" placeholder="例：\nradar={{trigger.radar}}\nreason={{prev.status}}">' + esc(st.varsText || "") + "</textarea></div>" +
-      "</div></div>";
+      '<button class="btn small ghost-danger" data-sdel="' + idx + '" type="button">删除</button></div>' +
+      condHtml + paramsHtml + advHtml + "</div>";
   }).join("");
 }
 
@@ -2201,14 +2294,14 @@ function openWfModal(existing) {
       id: s.id,
       name: s.name,
       flowId: s.flowId,
-      varsText: varsObjToText(s.vars),
+      vars: { ...(s.vars || {}) },
       timeoutSeconds: s.timeoutSeconds || 180,
       runIf: (s.runIf || []).map((rc) => ({ ...rc })),
       onError: s.onError || "fail",
     }))
     : [
-      { id: "step_1", name: "确认异常", flowId: flows[0] ? flows[0].id : "", varsText: "", timeoutSeconds: 180, runIf: [], onError: "fail" },
-      { id: "step_2", name: "打开脚本启动", flowId: flows[1] ? flows[1].id : (flows[0] ? flows[0].id : ""), varsText: "", timeoutSeconds: 180, runIf: [{ source: "prev", key: "status", op: "eq", value: "闪退" }], onError: "fail" },
+      { id: "step_1", name: "确认异常", flowId: flows[0] ? flows[0].id : "", vars: {}, timeoutSeconds: 180, runIf: [], onError: "fail" },
+      { id: "step_2", name: "打开脚本启动", flowId: flows[1] ? flows[1].id : (flows[0] ? flows[0].id : ""), vars: {}, timeoutSeconds: 180, runIf: [{ source: "prev", key: "结果", op: "eq", value: "闪退" }], onError: "fail" },
     ];
 
   renderWfConds();
@@ -2249,7 +2342,26 @@ $("wfCondList").addEventListener("input", (e) => {
   if (!el) return;
   const idx = Number(el.closest("[data-ci]").dataset.ci);
   if (wfConds[idx]) wfConds[idx][el.dataset.ck] = el.value;
-  if (el.dataset.ck === "op") renderWfConds();
+  if (el.dataset.ck === "field") {
+    const ch = FIELD_VALUE_CHOICES[el.value];
+    wfConds[idx].value = ch ? ch[0][0] : "";
+    renderWfConds();
+  } else if (el.dataset.ck === "op") {
+    renderWfConds();
+  }
+});
+$("wfCondList").addEventListener("change", (e) => {
+  const el = e.target.closest("select[data-ck]");
+  if (!el) return;
+  const idx = Number(el.closest("[data-ci]").dataset.ci);
+  if (wfConds[idx]) wfConds[idx][el.dataset.ck] = el.value;
+  if (el.dataset.ck === "field") {
+    const ch = FIELD_VALUE_CHOICES[el.value];
+    wfConds[idx].value = ch ? ch[0][0] : "";
+    renderWfConds();
+  } else if (el.dataset.ck === "op") {
+    renderWfConds();
+  }
 });
 $("wfCondList").addEventListener("click", (e) => {
   const del = e.target.closest("[data-cdel]");
@@ -2259,13 +2371,19 @@ $("wfCondList").addEventListener("click", (e) => {
 });
 $("btnAddStep").onclick = () => {
   const flows = state.flows || [];
-  wfSteps.push({ id: "step_" + (wfSteps.length + 1), name: "步骤 " + (wfSteps.length + 1), flowId: flows[0] ? flows[0].id : "", varsText: "", timeoutSeconds: 180, runIf: [], onError: "fail" });
+  wfSteps.push({ id: "step_" + (wfSteps.length + 1), name: "步骤 " + (wfSteps.length + 1), flowId: flows[0] ? flows[0].id : "", vars: {}, timeoutSeconds: 180, runIf: [], onError: "fail" });
   renderWfSteps();
 };
 $("wfStepList").addEventListener("input", (e) => {
   const stEl = e.target.closest(".step-item");
   if (!stEl) return;
   const si = Number(stEl.dataset.si);
+  const sp = e.target.closest("[data-spval]");
+  if (sp && wfSteps[si]) {
+    if (!wfSteps[si].vars) wfSteps[si].vars = {};
+    wfSteps[si].vars[sp.dataset.spval] = sp.value;
+    return;
+  }
   const rk = e.target.closest("[data-rk]");
   if (rk) {
     const ri = Number(rk.closest("[data-ri]").dataset.ri);
@@ -2277,12 +2395,55 @@ $("wfStepList").addEventListener("input", (e) => {
     wfSteps[si][sk.dataset.sk] = sk.dataset.sk === "timeoutSeconds" ? Number(sk.value || 180) : sk.value;
   }
 });
+$("wfStepList").addEventListener("change", (e) => {
+  const stEl = e.target.closest(".step-item");
+  if (!stEl) return;
+  const si = Number(stEl.dataset.si);
+  const modeSel = e.target.closest("[data-scond-mode]");
+  if (modeSel && wfSteps[si]) {
+    if (modeSel.value === "always") {
+      wfSteps[si].runIf = [];
+    } else if (!(wfSteps[si].runIf || []).length) {
+      wfSteps[si].runIf = [{ source: si === 0 ? "trigger" : "prev", key: si === 0 ? "radar" : "结果", op: "eq", value: si === 0 ? "" : "闪退" }];
+    }
+    renderWfSteps();
+    return;
+  }
+  const rk = e.target.closest("select[data-rk]");
+  if (rk && wfSteps[si]) {
+    const ri = Number(rk.closest("[data-ri]").dataset.ri);
+    if (wfSteps[si].runIf[ri]) {
+      wfSteps[si].runIf[ri][rk.dataset.rk] = rk.value;
+      if (rk.dataset.rk === "source") {
+        wfSteps[si].runIf[ri].key = rk.value === "trigger" ? "radar" : "结果";
+        renderWfSteps();
+      } else if (rk.dataset.rk === "op") {
+        renderWfSteps();
+      }
+    }
+    return;
+  }
+  const sk = e.target.closest("select[data-sk]");
+  if (sk && wfSteps[si]) {
+    wfSteps[si][sk.dataset.sk] = sk.value;
+    if (sk.dataset.sk === "flowId" || sk.dataset.sk === "onError") renderWfSteps();
+  }
+});
 $("wfStepList").addEventListener("click", (e) => {
+  const ins = e.target.closest("[data-sinsert]");
+  if (ins) {
+    const si = Number(ins.dataset.sinsert);
+    const k = ins.dataset.spkey;
+    if (!wfSteps[si].vars) wfSteps[si].vars = {};
+    wfSteps[si].vars[k] = ins.dataset.sval;
+    renderWfSteps();
+    return;
+  }
   const addR = e.target.closest("[data-sadd-runif]");
   if (addR) {
     const si = Number(addR.dataset.saddRunif);
     if (!wfSteps[si].runIf) wfSteps[si].runIf = [];
-    wfSteps[si].runIf.push({ source: "prev", key: "status", op: "eq", value: "" });
+    wfSteps[si].runIf.push({ source: si === 0 ? "trigger" : "prev", key: si === 0 ? "radar" : "结果", op: "eq", value: "" });
     renderWfSteps();
     return;
   }
@@ -2327,15 +2488,21 @@ $("wfSave").onclick = async () => {
       skipWhenBusy: $("wfSkipBusy").checked,
       notifyOnFailure: $("wfNotifyFail").checked,
     },
-    steps: wfSteps.map((s, idx) => ({
-      id: s.id || ("step_" + (idx + 1)),
-      name: String(s.name || ("步骤 " + (idx + 1))).trim(),
-      flowId: s.flowId,
-      vars: textToVarsObj(s.varsText),
-      timeoutSeconds: Number(s.timeoutSeconds || 180),
-      runIf: (s.runIf || []).filter((rc) => String(rc.key || "").trim() !== ""),
-      onError: s.onError || "fail",
-    })),
+    steps: wfSteps.map((s, idx) => {
+      const cleanVars = {};
+      for (const [k, v] of Object.entries(s.vars || {})) {
+        if (String(v || "").trim() !== "") cleanVars[k] = String(v);
+      }
+      return {
+        id: s.id || ("step_" + (idx + 1)),
+        name: String(s.name || ("步骤 " + (idx + 1))).trim(),
+        flowId: s.flowId,
+        vars: cleanVars,
+        timeoutSeconds: Number(s.timeoutSeconds || 180),
+        runIf: (s.runIf || []).filter((rc) => String(rc.key || "").trim() !== ""),
+        onError: s.onError || "fail",
+      };
+    }),
   };
   try {
     await invoke("workflow.save", payload);

@@ -17,7 +17,7 @@ import (
 
 const (
 	pluginID      = "flow.script"
-	pluginVersion = "0.3.0-pre.1"
+	pluginVersion = "0.3.0-pre.2"
 	prefix        = "/p/" + pluginID
 )
 
