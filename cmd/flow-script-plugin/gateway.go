@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
@@ -40,8 +42,9 @@ func (w *worker) webHandler() http.Handler {
 		rid := strings.TrimSpace(r.URL.Query().Get("runnerId"))
 		rname := strings.TrimSpace(r.URL.Query().Get("name"))
 		host := strings.TrimSpace(r.URL.Query().Get("hostname"))
+		ver := strings.TrimSpace(r.URL.Query().Get("version"))
 		if rid != "" {
-			w.store.touchRunner(rid, rname, host)
+			w.store.touchRunner(rid, rname, host, ver)
 		}
 		agents, err := w.fetchFlyLanAgents(r.Context())
 		if err != nil {
@@ -102,25 +105,32 @@ func (w *worker) webHandler() http.Handler {
 		rid := strings.TrimSpace(r.URL.Query().Get("runnerId"))
 		rname := strings.TrimSpace(r.URL.Query().Get("name"))
 		host := strings.TrimSpace(r.URL.Query().Get("hostname"))
+		ver := strings.TrimSpace(r.URL.Query().Get("version"))
 		if rid == "" {
 			rid = "runner_default"
 		}
-		w.store.touchRunner(rid, rname, host)
+		w.store.touchRunner(rid, rname, host, ver)
 
-		claimed, stops := w.store.claimPending(rid, rname)
-		if len(claimed) == 0 && len(stops) == 0 {
+		claimed, stops, disabled, selfStop := w.store.claimPending(rid, rname)
+		if len(claimed) == 0 && len(stops) == 0 && !disabled && !selfStop {
 			timer := time.NewTimer(10 * time.Second)
 			defer timer.Stop()
 			select {
 			case <-r.Context().Done():
 				return
 			case <-w.store.notifyCh:
-				claimed, stops = w.store.claimPending(rid, rname)
+				claimed, stops, disabled, selfStop = w.store.claimPending(rid, rname)
 			case <-timer.C:
 			}
 		}
-		w.store.touchRunner(rid, rname, host)
-		writeJSON(rw, http.StatusOK, map[string]any{"ok": true, "jobs": claimed, "stopIds": stops})
+		w.store.touchRunner(rid, rname, host, ver)
+		writeJSON(rw, http.StatusOK, map[string]any{
+			"ok":       true,
+			"jobs":     claimed,
+			"stopIds":  stops,
+			"disabled": disabled,
+			"selfStop": selfStop,
+		})
 	})
 
 	// Runner reports job logs, variables, and completion status
@@ -192,6 +202,92 @@ func (w *worker) webHandler() http.Handler {
 		rw.Header().Set("Cache-Control", "no-store")
 		rw.WriteHeader(http.StatusOK)
 		_, _ = rw.Write(raw)
+	})
+
+	// Serve or upload the hosted FlowRunner_Win10.zip package over LAN/HTTPS
+	mux.HandleFunc("/api/runner/bundle", func(rw http.ResponseWriter, r *http.Request) {
+		if !w.runnerAuthOK(r) {
+			writeJSON(rw, http.StatusUnauthorized, map[string]any{"ok": false, "error": "unauthorized"})
+			return
+		}
+		switch r.Method {
+		case http.MethodGet, http.MethodHead:
+			pkg := w.store.runnerPackage()
+			if pkg == nil {
+				writeJSON(rw, http.StatusNotFound, map[string]any{"ok": false, "error": "尚未上传执行器包"})
+				return
+			}
+			f, err := os.Open(w.store.runnerBundlePath())
+			if err != nil {
+				writeJSON(rw, http.StatusNotFound, map[string]any{"ok": false, "error": "执行器包文件不存在"})
+				return
+			}
+			defer f.Close()
+			st, err := f.Stat()
+			if err != nil {
+				writeJSON(rw, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+				return
+			}
+			rw.Header().Set("Content-Type", "application/zip")
+			rw.Header().Set("Cache-Control", "no-store")
+			rw.Header().Set("X-Bundle-SHA256", pkg.SHA256)
+			rw.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, pkg.Filename))
+			http.ServeContent(rw, r, pkg.Filename, st.ModTime(), f)
+		case http.MethodPost:
+			r.Body = http.MaxBytesReader(rw, r.Body, maxRunnerBundleBytes+8<<20)
+			fname := strings.TrimSpace(r.URL.Query().Get("filename"))
+			ver := strings.TrimSpace(r.URL.Query().Get("version"))
+			var reader = r.Body
+			if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+				file, hdr, err := r.FormFile("file")
+				if err != nil {
+					writeJSON(rw, http.StatusBadRequest, map[string]any{"ok": false, "error": "缺少 file 字段"})
+					return
+				}
+				defer file.Close()
+				if fname == "" && hdr != nil {
+					fname = hdr.Filename
+				}
+				if ver == "" {
+					ver = strings.TrimSpace(r.FormValue("version"))
+				}
+				reader = file
+			}
+			meta, err := w.store.saveRunnerBundleFromReader(fname, ver, reader)
+			if err != nil {
+				writeJSON(rw, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+				return
+			}
+			writeJSON(rw, http.StatusOK, map[string]any{"ok": true, "runnerPackage": meta})
+		default:
+			writeJSON(rw, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+		}
+	})
+
+	// Receive live remote deployment progress/errors from deploy.ps1 on the chosen FlyLan PC
+	mux.HandleFunc("/api/runner/deploy-status", func(rw http.ResponseWriter, r *http.Request) {
+		if !w.runnerAuthOK(r) {
+			writeJSON(rw, http.StatusUnauthorized, map[string]any{"ok": false, "error": "unauthorized"})
+			return
+		}
+		if r.Method != http.MethodPost {
+			writeJSON(rw, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			return
+		}
+		var in struct {
+			RunnerID      string `json:"runnerId"`
+			Stage         string `json:"stage"`
+			Status        string `json:"status"`
+			Message       string `json:"message"`
+			InstalledHash string `json:"installedHash"`
+			InstalledVer  string `json:"installedVer"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			writeJSON(rw, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		w.store.updateExecutorStage(in.RunnerID, in.Stage, in.Status, in.Message, in.InstalledHash, in.InstalledVer)
+		writeJSON(rw, http.StatusOK, map[string]any{"ok": true})
 	})
 
 	return mux

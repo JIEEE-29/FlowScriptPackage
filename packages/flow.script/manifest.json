@@ -2,7 +2,7 @@
   "apiVersion": "v1",
   "id": "flow.script",
   "name": "自动脚本",
-  "version": "0.1.0-pre.1",
+  "version": "0.2.0-pre.1",
   "package": {
     "id": "flowscript",
     "name": "自动脚本",
@@ -10,7 +10,7 @@
   },
   "kernel": ">=0.8.7",
   "runtime": 2,
-  "description": "与 FlyLan 联动的自动化脚本调度插件：在网页维护 FlowScript Studio 流程库与参数表单，勾选 FlyLan 在线电脑一键下发给局域网副机执行器运行（零占主力机与云服务器 CPU），支持实时日志回显与一键强停。",
+  "description": "与 FlyLan 联动的自动化脚本调度插件：在网页上传专用 FlowRunner 执行器包并一键静默部署到任意 FlyLan 在线电脑，上传单文件 .json 流程包修改参数直接执行，支持实时日志回显与一键强停。",
   "activation": "on-demand",
   "binary": "bin/worker",
   "permissions": [],
@@ -33,7 +33,7 @@
         "actions": [
           {
             "id": "script.state",
-            "label": "查看脚本库、在线电脑与任务状态",
+            "label": "查看脚本库、执行器、在线电脑与任务状态",
             "method": "script.state",
             "readOnly": true
           },
@@ -68,8 +68,53 @@
             "id": "script.resetToken",
             "label": "重置副机执行器令牌",
             "method": "script.resetToken",
-            "confirm": "重置后原有副机执行器需要更新新令牌才能继续连接，确定重置？",
+            "confirm": "重置后需要点一次「重启/更新执行器」同步新令牌，确定重置？",
             "danger": true
+          },
+          {
+            "id": "script.runnerPkgBegin",
+            "label": "开始上传 FlowRunner 执行器包",
+            "method": "script.runnerPkgBegin"
+          },
+          {
+            "id": "script.runnerPkgChunk",
+            "label": "上传执行器包分片",
+            "method": "script.runnerPkgChunk"
+          },
+          {
+            "id": "script.runnerPkgFinish",
+            "label": "完成并校验执行器包上传",
+            "method": "script.runnerPkgFinish"
+          },
+          {
+            "id": "script.runnerPkgDelete",
+            "label": "删除已托管的执行器包",
+            "method": "script.runnerPkgDelete",
+            "confirm": "确定删除服务端托管的 FlowRunner 执行器包？",
+            "danger": true
+          },
+          {
+            "id": "script.executorDeploy",
+            "label": "自动部署并启动指定 FlyLan 电脑为执行器",
+            "method": "script.executorDeploy"
+          },
+          {
+            "id": "script.executorRestart",
+            "label": "重启或更新当前副机执行器",
+            "method": "script.executorRestart"
+          },
+          {
+            "id": "script.executorStop",
+            "label": "停止当前副机执行器",
+            "method": "script.executorStop",
+            "confirm": "确定停止当前副机上的执行器并取消开机自启？",
+            "danger": true
+          },
+          {
+            "id": "script.executorLogs",
+            "label": "查看副机执行器部署与运行日志",
+            "method": "script.executorLogs",
+            "readOnly": true
           }
         ]
       }

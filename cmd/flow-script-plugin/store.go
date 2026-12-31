@@ -1,12 +1,18 @@
 package main
 
 import (
+	"archive/zip"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"hash"
+	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -71,9 +77,48 @@ type RunnerInfo struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Hostname string `json:"hostname,omitempty"`
+	Version  string `json:"version,omitempty"`
 	LastSeen int64  `json:"lastSeen"`
 	Online   bool   `json:"online"`
 }
+
+type RunnerPackageMeta struct {
+	Filename   string `json:"filename"`
+	Size       int64  `json:"size"`
+	SHA256     string `json:"sha256"`
+	Version    string `json:"version,omitempty"`
+	UploadedAt int64  `json:"uploadedAt"`
+}
+
+type ExecutorConfig struct {
+	AgentID       string `json:"agentId"`
+	AgentName     string `json:"agentName"`
+	RunnerID      string `json:"runnerId"`
+	ServerURL     string `json:"serverUrl"`
+	InstalledHash string `json:"installedHash,omitempty"`
+	InstalledVer  string `json:"installedVer,omitempty"`
+	Status        string `json:"status"` // idle | deploying | running | stopped | error
+	Stage         string `json:"stage,omitempty"`
+	Message       string `json:"message,omitempty"`
+	UpdatedAt     int64  `json:"updatedAt"`
+}
+
+type uploadSession struct {
+	id        string
+	filename  string
+	version   string
+	totalSize int64
+	written   int64
+	tmpPath   string
+	file      *os.File
+	hasher    hash.Hash
+	createdAt time.Time
+}
+
+const (
+	maxRunnerBundleBytes = 300 << 20 // 300 MiB
+	runnerUploadChunkLen = 1536 * 1024
+)
 
 type ClaimedJob struct {
 	Job       JobItem           `json:"job"`
@@ -89,6 +134,9 @@ type store struct {
 	flows       map[string]*FlowItem
 	jobs        []*JobItem
 	runners     map[string]*RunnerInfo
+	runnerPkg   *RunnerPackageMeta
+	executor    ExecutorConfig
+	uploads     map[string]*uploadSession
 	notifyCh    chan struct{}
 }
 
@@ -100,11 +148,15 @@ func newStore(dir string) (*store, error) {
 		dir:      dir,
 		flows:    map[string]*FlowItem{},
 		runners:  map[string]*RunnerInfo{},
+		uploads:  map[string]*uploadSession{},
+		executor: ExecutorConfig{Status: "idle"},
 		notifyCh: make(chan struct{}, 1),
 	}
 	s.loadSecrets()
 	s.loadFlows()
 	s.loadJobs()
+	s.loadRunnerPackage()
+	s.loadExecutor()
 	return s, nil
 }
 
@@ -121,9 +173,13 @@ func (s *store) wake() {
 	}
 }
 
-func (s *store) secretsFile() string { return filepath.Join(s.dir, "secrets.json") }
-func (s *store) flowsFile() string   { return filepath.Join(s.dir, "flows.json") }
-func (s *store) jobsFile() string    { return filepath.Join(s.dir, "jobs.json") }
+func (s *store) secretsFile() string     { return filepath.Join(s.dir, "secrets.json") }
+func (s *store) flowsFile() string       { return filepath.Join(s.dir, "flows.json") }
+func (s *store) jobsFile() string        { return filepath.Join(s.dir, "jobs.json") }
+func (s *store) runnerPkgFile() string   { return filepath.Join(s.dir, "runner_package.json") }
+func (s *store) runnerBundlePath() string { return filepath.Join(s.dir, "runner_bundle.zip") }
+func (s *store) executorFile() string    { return filepath.Join(s.dir, "executor.json") }
+func (s *store) uploadsDir() string      { return filepath.Join(s.dir, "uploads") }
 
 func (s *store) loadSecrets() {
 	var sec struct {
@@ -307,7 +363,7 @@ func (s *store) getFlow(id string) *FlowItem {
 	return nil
 }
 
-func (s *store) touchRunner(id, name, hostname string) {
+func (s *store) touchRunner(id, name, hostname, version string) {
 	if strings.TrimSpace(id) == "" {
 		return
 	}
@@ -323,8 +379,23 @@ func (s *store) touchRunner(id, name, hostname string) {
 		ID:       id,
 		Name:     name,
 		Hostname: hostname,
+		Version:  strings.TrimSpace(version),
 		LastSeen: time.Now().UnixMilli(),
 		Online:   true,
+	}
+	if s.executor.AgentID != "" && s.executor.RunnerID == id && s.executor.Status != "stopped" {
+		changed := s.executor.Status != "running" || s.executor.Stage != "online"
+		if version != "" && s.executor.InstalledVer != version {
+			s.executor.InstalledVer = version
+			changed = true
+		}
+		if changed {
+			s.executor.Status = "running"
+			s.executor.Stage = "online"
+			s.executor.Message = ""
+			s.executor.UpdatedAt = time.Now().UnixMilli()
+			s.writeJSON(s.executorFile(), s.executor)
+		}
 	}
 }
 
@@ -392,12 +463,30 @@ func (s *store) enqueueJobs(flowID string, targets []struct {
 	return created, nil
 }
 
-func (s *store) claimPending(runnerID, runnerName string) ([]ClaimedJob, []string) {
+func (s *store) claimPending(runnerID, runnerName string) ([]ClaimedJob, []string, bool, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := time.Now().UnixMilli()
 	var claimed []ClaimedJob
 	var stopIDs []string
+
+	// Collect any stop requests targeted at this runner even if it is being disabled/stopped.
+	for _, j := range s.jobs {
+		if j.Status == "running" && j.StopRequested && (j.RunnerID == "" || j.RunnerID == runnerID) {
+			stopIDs = append(stopIDs, j.ID)
+		}
+	}
+
+	// Single-executor ownership: when a FlyLan PC is explicitly designated, prevent other
+	// stale/old runners from claiming jobs, and ask a stopped executor to self-stop cleanly.
+	if s.executor.AgentID != "" {
+		if s.executor.Status == "stopped" {
+			return nil, stopIDs, true, runnerID == s.executor.RunnerID
+		}
+		if runnerID != s.executor.RunnerID {
+			return nil, stopIDs, true, false
+		}
+	}
 
 	for _, j := range s.jobs {
 		if j.Status == "queued" {
@@ -417,14 +506,12 @@ func (s *store) claimPending(runnerID, runnerName string) ([]ClaimedJob, []strin
 				Graph:     f.Graph,
 				Templates: f.Templates,
 			})
-		} else if j.Status == "running" && j.StopRequested && (j.RunnerID == "" || j.RunnerID == runnerID) {
-			stopIDs = append(stopIDs, j.ID)
 		}
 	}
 	if len(claimed) > 0 {
 		s.saveJobsLocked()
 	}
-	return claimed, stopIDs
+	return claimed, stopIDs, false, false
 }
 
 func (s *store) requestStop(jobID string) bool {
@@ -511,4 +598,323 @@ func (s *store) clearFinishedJobs() int {
 	s.jobs = keep
 	s.saveJobsLocked()
 	return removed
+}
+
+func (s *store) loadRunnerPackage() {
+	b, err := os.ReadFile(s.runnerPkgFile())
+	if err != nil {
+		return
+	}
+	var meta RunnerPackageMeta
+	if json.Unmarshal(b, &meta) == nil && meta.SHA256 != "" {
+		if st, err := os.Stat(s.runnerBundlePath()); err == nil && st.Size() > 0 {
+			meta.Size = st.Size()
+			s.runnerPkg = &meta
+		}
+	}
+}
+
+func (s *store) runnerPackage() *RunnerPackageMeta {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.runnerPkg == nil {
+		return nil
+	}
+	cp := *s.runnerPkg
+	return &cp
+}
+
+func (s *store) deleteRunnerPackage() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	had := s.runnerPkg != nil
+	s.runnerPkg = nil
+	_ = os.Remove(s.runnerBundlePath())
+	_ = os.Remove(s.runnerPkgFile())
+	return had
+}
+
+func (s *store) loadExecutor() {
+	b, err := os.ReadFile(s.executorFile())
+	if err != nil {
+		return
+	}
+	var cfg ExecutorConfig
+	if json.Unmarshal(b, &cfg) == nil {
+		if cfg.Status == "" {
+			cfg.Status = "idle"
+		}
+		if cfg.Status == "deploying" {
+			// Restarted mid-deploy; leave message clear
+			cfg.Status = "idle"
+			cfg.Message = "插件重启，如执行器未上线请重新部署"
+		}
+		s.executor = cfg
+	}
+}
+
+func (s *store) getExecutor() ExecutorConfig {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cfg := s.executor
+	if cfg.AgentID != "" && cfg.RunnerID != "" {
+		if r := s.runners[cfg.RunnerID]; r != nil {
+			online := (time.Now().UnixMilli() - r.LastSeen) < 25_000
+			if online && cfg.Status != "stopped" {
+				cfg.Status = "running"
+				cfg.Stage = "online"
+			} else if !online && cfg.Status == "running" {
+				cfg.Stage = "offline"
+			}
+		}
+	}
+	return cfg
+}
+
+func (s *store) setExecutor(cfg ExecutorConfig) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cfg.UpdatedAt = time.Now().UnixMilli()
+	s.executor = cfg
+	s.writeJSON(s.executorFile(), s.executor)
+	s.wake()
+}
+
+func (s *store) updateExecutorStage(runnerID, stage, status, message, installedHash, installedVer string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.executor.AgentID == "" || (runnerID != "" && s.executor.RunnerID != runnerID) {
+		return
+	}
+	if stage != "" {
+		s.executor.Stage = stage
+	}
+	if status != "" {
+		s.executor.Status = status
+	}
+	if message != "" || status == "running" {
+		s.executor.Message = message
+	}
+	if installedHash != "" {
+		s.executor.InstalledHash = installedHash
+	}
+	if installedVer != "" {
+		s.executor.InstalledVer = installedVer
+	}
+	s.executor.UpdatedAt = time.Now().UnixMilli()
+	s.writeJSON(s.executorFile(), s.executor)
+}
+
+func validateRunnerZip(zipPath string) (detectedVersion string, err error) {
+	zr, err := zip.OpenReader(zipPath)
+	if err != nil {
+		return "", errors.New("上传的文件不是有效的 ZIP 压缩包")
+	}
+	defer zr.Close()
+
+	hasExe := false
+	for _, f := range zr.File {
+		clean := path.Clean(strings.ReplaceAll(f.Name, "\\", "/"))
+		if strings.HasPrefix(clean, "../") || clean == ".." || strings.HasPrefix(clean, "/") {
+			return "", errors.New("压缩包包含非法路径")
+		}
+		parts := strings.Split(clean, "/")
+		base := strings.ToLower(parts[len(parts)-1])
+		if base == "flowrunner.exe" && len(parts) <= 2 {
+			hasExe = true
+		}
+		if base == "version.json" && len(parts) <= 2 && f.UncompressedSize64 <= 64*1024 {
+			if rc, openErr := f.Open(); openErr == nil {
+				b, _ := io.ReadAll(io.LimitReader(rc, 64*1024))
+				_ = rc.Close()
+				var vj struct {
+					Version string `json:"version"`
+				}
+				if json.Unmarshal(b, &vj) == nil && strings.TrimSpace(vj.Version) != "" {
+					detectedVersion = strings.TrimSpace(vj.Version)
+				}
+			}
+		}
+	}
+	if !hasExe {
+		return "", errors.New("ZIP 包中未找到 FlowRunner.exe，请上传通过 build_runner.py 打包的 FlowRunner_Win10.zip")
+	}
+	return detectedVersion, nil
+}
+
+func (s *store) pruneStaleUploadsLocked() {
+	cutoff := time.Now().Add(-30 * time.Minute)
+	for id, u := range s.uploads {
+		if u.createdAt.Before(cutoff) {
+			_ = u.file.Close()
+			_ = os.Remove(u.tmpPath)
+			delete(s.uploads, id)
+		}
+	}
+}
+
+func (s *store) beginRunnerUpload(filename string, size int64, version string) (string, int, error) {
+	filename = filepath.Base(strings.TrimSpace(filename))
+	if filename == "" || filename == "." || filename == "/" {
+		filename = "FlowRunner_Win10.zip"
+	}
+	if !strings.HasSuffix(strings.ToLower(filename), ".zip") {
+		return "", 0, errors.New("请上传 .zip 格式的 FlowRunner 执行器包")
+	}
+	if size <= 0 || size > maxRunnerBundleBytes {
+		return "", 0, fmt.Errorf("文件大小必须在 1B ~ %dMB 之间", maxRunnerBundleBytes>>20)
+	}
+	if err := os.MkdirAll(s.uploadsDir(), 0o700); err != nil {
+		return "", 0, err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pruneStaleUploadsLocked()
+
+	uid := "up_" + randomHex(8)
+	tmpPath := filepath.Join(s.uploadsDir(), uid+".part")
+	f, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return "", 0, err
+	}
+	s.uploads[uid] = &uploadSession{
+		id:        uid,
+		filename:  filename,
+		version:   strings.TrimSpace(version),
+		totalSize: size,
+		tmpPath:   tmpPath,
+		file:      f,
+		hasher:    sha256.New(),
+		createdAt: time.Now(),
+	}
+	return uid, runnerUploadChunkLen, nil
+}
+
+func (s *store) appendRunnerChunk(uploadID string, offset int64, data []byte) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	u := s.uploads[uploadID]
+	if u == nil {
+		return 0, errors.New("上传会话已过期或不存在，请重新上传")
+	}
+	if offset != u.written {
+		return u.written, fmt.Errorf("分片偏移不匹配（期望 %d，收到 %d）", u.written, offset)
+	}
+	if u.written+int64(len(data)) > maxRunnerBundleBytes {
+		return u.written, errors.New("文件超过最大体积限制")
+	}
+	n, err := u.file.Write(data)
+	if err != nil {
+		return u.written, err
+	}
+	_, _ = u.hasher.Write(data[:n])
+	u.written += int64(n)
+	return u.written, nil
+}
+
+func (s *store) finishRunnerUpload(uploadID, expectedSHA256 string) (*RunnerPackageMeta, error) {
+	s.mu.Lock()
+	u := s.uploads[uploadID]
+	if u == nil {
+		s.mu.Unlock()
+		return nil, errors.New("上传会话已过期或不存在")
+	}
+	delete(s.uploads, uploadID)
+	s.mu.Unlock()
+
+	closeErr := u.file.Close()
+	if closeErr != nil {
+		_ = os.Remove(u.tmpPath)
+		return nil, closeErr
+	}
+	if u.totalSize > 0 && u.written != u.totalSize {
+		_ = os.Remove(u.tmpPath)
+		return nil, fmt.Errorf("文件传输不完整（收到 %d / %d 字节）", u.written, u.totalSize)
+	}
+	digest := hex.EncodeToString(u.hasher.Sum(nil))
+	if exp := strings.ToLower(strings.TrimSpace(expectedSHA256)); exp != "" && exp != digest {
+		_ = os.Remove(u.tmpPath)
+		return nil, errors.New("文件 SHA-256 校验失败")
+	}
+	detectedVer, err := validateRunnerZip(u.tmpPath)
+	if err != nil {
+		_ = os.Remove(u.tmpPath)
+		return nil, err
+	}
+	ver := u.version
+	if ver == "" {
+		ver = detectedVer
+	}
+	if err := os.Rename(u.tmpPath, s.runnerBundlePath()); err != nil {
+		_ = os.Remove(u.tmpPath)
+		return nil, err
+	}
+	meta := &RunnerPackageMeta{
+		Filename:   u.filename,
+		Size:       u.written,
+		SHA256:     digest,
+		Version:    ver,
+		UploadedAt: time.Now().UnixMilli(),
+	}
+	s.mu.Lock()
+	s.runnerPkg = meta
+	s.writeJSON(s.runnerPkgFile(), meta)
+	s.mu.Unlock()
+	cp := *meta
+	return &cp, nil
+}
+
+func (s *store) saveRunnerBundleFromReader(filename, version string, r io.Reader) (*RunnerPackageMeta, error) {
+	filename = filepath.Base(strings.TrimSpace(filename))
+	if filename == "" || filename == "." || filename == "/" {
+		filename = "FlowRunner_Win10.zip"
+	}
+	if err := os.MkdirAll(s.uploadsDir(), 0o700); err != nil {
+		return nil, err
+	}
+	tmpPath := filepath.Join(s.uploadsDir(), "http_"+randomHex(8)+".part")
+	f, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	h := sha256.New()
+	n, copyErr := io.Copy(io.MultiWriter(f, h), io.LimitReader(r, maxRunnerBundleBytes+1))
+	closeErr := f.Close()
+	if copyErr != nil || closeErr != nil || n == 0 || n > maxRunnerBundleBytes {
+		_ = os.Remove(tmpPath)
+		if copyErr != nil {
+			return nil, copyErr
+		}
+		if closeErr != nil {
+			return nil, closeErr
+		}
+		return nil, errors.New("上传文件为空或超过 300MB 限制")
+	}
+	detectedVer, err := validateRunnerZip(tmpPath)
+	if err != nil {
+		_ = os.Remove(tmpPath)
+		return nil, err
+	}
+	ver := strings.TrimSpace(version)
+	if ver == "" {
+		ver = detectedVer
+	}
+	if err := os.Rename(tmpPath, s.runnerBundlePath()); err != nil {
+		_ = os.Remove(tmpPath)
+		return nil, err
+	}
+	meta := &RunnerPackageMeta{
+		Filename:   filename,
+		Size:       n,
+		SHA256:     hex.EncodeToString(h.Sum(nil)),
+		Version:    ver,
+		UploadedAt: time.Now().UnixMilli(),
+	}
+	s.mu.Lock()
+	s.runnerPkg = meta
+	s.writeJSON(s.runnerPkgFile(), meta)
+	s.mu.Unlock()
+	cp := *meta
+	return &cp, nil
 }

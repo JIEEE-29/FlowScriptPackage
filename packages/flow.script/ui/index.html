@@ -60,7 +60,7 @@ button.sw-stat:hover { box-shadow: var(--fb-shadow-hover); }
 .dispatch-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
 .subcard { border: 1px solid var(--fb-line-soft); background: var(--fb-soft); border-radius: var(--fb-radius-inner, 12px); padding: 14px; }
 .subcard-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-.subcard-head h3 { margin: 0; font-size: 14px; font-weight: 700; }
+.subcard-head h2 { margin: 0; font-size: 14px; font-weight: 700; }
 
 .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
 .field:last-child { margin-bottom: 0; }
@@ -106,7 +106,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 
 /* Jobs & live log */
 .jobs-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; flex-wrap: wrap; }
-.jobs-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.jobs-head h2 { margin: 0; font-size: 14.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
 .table-wrap { overflow-x: auto; }
 .fb-table td { vertical-align: middle; }
 .fb-table tr.sel { background: var(--fb-accent-soft, var(--fb-soft)); }
@@ -129,17 +129,53 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 .log-line.warn .msg { color: var(--fb-amber-text); }
 .log-line.success .msg { color: var(--fb-green-text); font-weight: 600; }
 
-/* Runner setup */
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-.step { border: 1px solid var(--fb-line-soft); background: var(--fb-soft); border-radius: var(--fb-radius-inner, 12px); padding: 12px 14px; }
-.step b { display: block; font-size: 13px; margin-bottom: 3px; }
-.step span { color: var(--fb-muted); font-size: 12.5px; }
-.step .num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fb-accent-soft, var(--fb-green-soft)); color: var(--fb-accent-text, var(--fb-green-text)); font-size: 12px; font-weight: 700; margin-right: 6px; }
+/* Runner package & zero-touch executor management */
+.exec-sec { padding: 14px 0; border-top: 1px solid var(--fb-line-soft); }
+.exec-sec:first-child { padding-top: 2px; border-top: 0; }
+.exec-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.exec-sec-head h2 { margin: 0; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.exec-sec-sub { margin: 0 0 12px; font-size: 12.5px; color: var(--fb-muted); }
+
+.pkg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-inner, 12px); background: var(--fb-soft); }
+.pkg-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.pkg-title { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pkg-meta { font: 12px var(--fb-mono); color: var(--fb-muted); font-variant-numeric: tabular-nums; display: flex; gap: 10px; flex-wrap: wrap; }
+.pkg-ops { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.upload-prog { margin-top: 10px; display: none; flex-direction: column; gap: 6px; }
+.upload-prog.show { display: flex; }
+.prog-track { height: 6px; border-radius: var(--fb-radius-pill, 999px); background: var(--fb-line-soft); overflow: hidden; }
+.prog-fill { height: 100%; width: 0%; background: var(--fb-accent, var(--fb-green)); border-radius: var(--fb-radius-pill, 999px);
+  transition: width .18s cubic-bezier(0.16, 1, 0.3, 1); }
+.prog-txt { font: 12px var(--fb-mono); color: var(--fb-muted); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; gap: 8px; }
+
+.exec-status-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-inner, 12px); background: var(--fb-soft); margin-bottom: 12px; }
+.exec-status-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.exec-status-title { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.exec-status-msg { font-size: 12.5px; color: var(--fb-muted); }
+.exec-status-msg.err { color: var(--fb-red-text); }
+
+.exec-form { display: grid; grid-template-columns: 1fr 1.35fr auto; gap: 10px; align-items: end; }
+.exec-form .field { margin-bottom: 0; }
+.url-warn { margin-top: 8px; font-size: 12px; color: var(--fb-amber-text, var(--fb-muted)); display: none; }
+.url-warn.show { display: block; }
+
+.adv-details { margin-top: 14px; border-top: 1px solid var(--fb-line-soft); padding-top: 12px; }
+.adv-details > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--fb-muted); user-select: none; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.adv-details > summary::-webkit-details-marker { display: none; }
+.adv-details > summary:hover { color: var(--fb-text); }
+.adv-body { margin-top: 12px; }
+
 .kv { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px 10px; align-items: center; font-size: 13px; }
 .kv .k { color: var(--fb-muted); }
 .kv input { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-sm, 8px); font: 12.5px var(--fb-mono); color: var(--fb-text-2); background: var(--fb-soft); }
 .cmd-box { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-sm, 8px); background: var(--fb-soft); font: 12px/1.6 var(--fb-mono); color: var(--fb-text-2); overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+
+.exec-log-box { margin-top: 12px; border: 1px solid var(--fb-line); border-radius: var(--fb-radius-inner, 12px); background: var(--fb-soft); overflow: hidden; }
+.exec-log-pre { margin: 0; padding: 10px 14px; max-height: 240px; overflow-y: auto; font: 12px/1.55 var(--fb-mono); color: var(--fb-text-2); white-space: pre-wrap; word-break: break-all; }
 
 /* Modal */
 .mask { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 40; padding: 16px; background: var(--fb-mask, rgba(15, 23, 42, .45)); }
@@ -177,7 +213,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 }
 @media (max-width: 720px) {
   body { padding: 16px; }
-  .steps { grid-template-columns: 1fr; }
+  .exec-form { grid-template-columns: 1fr; }
   .kv { grid-template-columns: 1fr; }
   .param-row { grid-template-columns: 1fr 1fr; }
 }
@@ -188,7 +224,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
   <div class="top">
     <div>
       <h1>自动脚本 <span class="ver-tag" id="verTag">–</span></h1>
-      <div class="sub">与 FlyLan 联动的自动化脚本调度中心：维护 FlowScript Studio 流程库，勾选在线电脑下发给局域网副机执行器运行。</div>
+      <div class="sub">上传独立 FlowRunner 执行器并指定一台 FlyLan 电脑自动运行，上传单文件 .json 流程包修改参数直接执行。</div>
     </div>
     <div class="grow"></div>
     <button class="btn" id="btnRefresh" type="button">
@@ -237,7 +273,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
       <div class="dispatch-grid">
         <div class="subcard">
           <div class="subcard-head">
-            <h3>1. 选择流程与运行参数</h3>
+            <h2>1. 选择流程与运行参数</h2>
             <button class="btn small" id="btnGoFlows" type="button">管理流程</button>
           </div>
           <div class="field">
@@ -255,7 +291,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
 
         <div class="subcard">
           <div class="subcard-head">
-            <h3>2. 选择 FlyLan 目标电脑</h3>
+            <h2>2. 选择 FlyLan 目标电脑</h2>
             <div style="display:flex;gap:6px">
               <button class="btn small" id="btnSelAll" type="button">全选在线</button>
               <button class="btn small" id="btnSelNone" type="button">清空</button>
@@ -278,7 +314,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
       </div>
 
       <div class="jobs-head">
-        <h3>执行队列与历史记录</h3>
+        <h2>执行队列与历史记录</h2>
         <button class="btn small" id="btnClearJobs" type="button">清空已结束</button>
       </div>
       <div class="table-wrap">
@@ -304,7 +340,7 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
     <!-- Tab 2: Flow Library -->
     <section class="tab" data-tab="flows">
       <div class="subcard-head" style="margin-bottom:12px">
-        <p class="hint" style="margin:0">在桌面版 <b>FlowScript Studio</b> 编排流程后，可直接在软件内一键推送到这里，或手动上传导出的 <code>.json</code> 文件与找图模板图片。</p>
+        <p class="hint" style="margin:0">在 <b>FlowScript Studio</b> 编辑好流程后，点「导出流程包」生成单文件 <code>.flow.json</code>（自动内嵌找图模板与参数）上传到这里，或在编辑器内一键直推。</p>
         <button class="btn primary small" id="btnUploadFlow" type="button">上传 .json 流程</button>
       </div>
       <div class="table-wrap">
@@ -315,33 +351,106 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
       </div>
     </section>
 
-    <!-- Tab 3: LAN Runners -->
+    <!-- Tab 3: Zero-Touch Executor Management -->
     <section class="tab" data-tab="runners">
-      <p class="hint">OCR 与 OpenCV 找图都在局域网内一台专门的「副机执行器」上运行，被控主力机只通过已有的 FlyLan 被控端执行极轻量抓图和键鼠动作（零额外进程、零 OCR 占用），云服务器也不跑视觉模型。</p>
-      <div class="steps">
-        <div class="step"><b><span class="num">1</span>准备一台局域网副机</b><span>任意一台能连上本 FlyButter 中心的 Windows 电脑，打开 <b>FlowScript Studio v1.3+</b>。</span></div>
-        <div class="step"><b><span class="num">2</span>填入下方地址与令牌</b><span>在 FlowScript Studio 顶部「连接主机 → FlyButter 联动」粘贴下面两项，开启「后台副机执行器」。</span></div>
-        <div class="step"><b><span class="num">3</span>回到网页批量下发</b><span>副机状态变绿后，在「脚本下发」勾选 FlyLan 在线电脑即可自动执行并回传实时日志。</span></div>
-      </div>
-      <div class="kv">
-        <span class="k">接口地址</span><input id="rServer" readonly><button class="btn small" data-copy="rServer" type="button">复制</button>
-        <span class="k">执行器令牌</span><input id="rToken" readonly><button class="btn small" data-copy="rToken" type="button">复制</button>
-      </div>
-      <div class="cmd-box" id="rCliCmd"></div>
-      <div class="row-actions">
-        <button class="btn small" id="btnCopyCmd" type="button">复制无界面命令行</button>
-        <button class="btn small ghost-danger" id="btnResetToken" type="button">重置执行器令牌</button>
+      <div class="exec-sec">
+        <div class="exec-sec-head">
+          <h2>执行器程序包（FlowRunner_Win10.zip）</h2>
+          <span class="mono" style="color:var(--fb-muted)" id="pkgHintTag">供副机局域网自动拉取</span>
+        </div>
+        <p class="exec-sec-sub">上传独立打包的无界面执行器 <code>FlowRunner_Win10.zip</code>（由 FlowScript Studio 的 <code>build_runner.py</code> 或 GitHub Release 产出）。托管在 FlyButter 后，副机直接从本中心下载，不依赖外网。</p>
+
+        <div class="pkg-row">
+          <div class="pkg-info">
+            <div class="pkg-title" id="pkgTitle">尚未上传执行器包</div>
+            <div class="pkg-meta" id="pkgMeta"><span>支持 .zip（需包含 FlowRunner.exe，最大 300 MB）</span></div>
+          </div>
+          <div class="pkg-ops">
+            <input type="file" id="pkgFile" accept=".zip,application/zip" hidden>
+            <button class="btn primary small" id="btnUploadPkg" type="button">上传 FlowRunner_Win10.zip</button>
+            <button class="btn small ghost-danger" id="btnDeletePkg" type="button" hidden>删除包</button>
+          </div>
+        </div>
+
+        <div class="upload-prog" id="uploadProg">
+          <div class="prog-track"><div class="prog-fill" id="uploadProgFill"></div></div>
+          <div class="prog-txt"><span id="uploadProgLabel">准备上传…</span><span id="uploadProgPct">0%</span></div>
+        </div>
       </div>
 
-      <div class="jobs-head" style="margin-top:18px">
-        <h3>已接入的副机执行器</h3>
+      <div class="exec-sec">
+        <div class="exec-sec-head">
+          <h2>指定一台 FlyLan 电脑作为执行器</h2>
+          <span class="mono" style="color:var(--fb-muted)">单执行器模式 · 全程无需操作副机桌面</span>
+        </div>
+        <p class="exec-sec-sub">选中任意一台开启控权的 FlyLan 在线电脑后，系统会自动通过 FlyLan 静默下载解压、写入令牌、注册开机自启并后台拉起；切到另一台电脑时会自动停掉旧电脑。</p>
+
+        <div class="exec-status-bar">
+          <div class="exec-status-main">
+            <div class="exec-status-title">
+              <span id="execCurName">未指定执行器电脑</span>
+              <span id="execCurPill"><span class="fb-pill">未部署</span></span>
+              <span class="fb-pill info" id="execUpdateHint" hidden>有新版包可更新</span>
+            </div>
+            <div class="exec-status-msg" id="execCurMsg">先上传上方 FlowRunner_Win10.zip，再在下方选择一台 FlyLan 在线电脑点击部署。</div>
+          </div>
+          <div class="pkg-ops">
+            <button class="btn small" id="btnRestartExec" type="button" hidden>重启 / 更新</button>
+            <button class="btn small" id="btnLogsExec" type="button" hidden>查看日志</button>
+            <button class="btn small ghost-danger" id="btnStopExec" type="button" hidden>停止执行器</button>
+          </div>
+        </div>
+
+        <div class="exec-form">
+          <div class="field">
+            <label for="execAgentSelect">选择 FlyLan 电脑</label>
+            <select class="inp" id="execAgentSelect"></select>
+          </div>
+          <div class="field">
+            <label for="execServerUrl">副机回连 FlyButter 地址</label>
+            <input class="inp mono" id="execServerUrl" placeholder="如 http://192.168.1.10:8080/p/flow.script 或 https://你的域名/p/flow.script">
+          </div>
+          <button class="btn primary" id="btnDeployExec" type="button">设为执行器并部署</button>
+        </div>
+        <div class="url-warn" id="execUrlWarn">当前地址看起来是本机回环地址（localhost / 127.0.0.1），远程副机无法访问，请改为局域网 IP 或域名。</div>
+
+        <div class="exec-log-box" id="execLogBox" hidden>
+          <div class="log-bar">
+            <div class="title" id="execLogTitle">副机执行器日志</div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn small" id="btnExecLogDeploy" type="button">部署日志</button>
+              <button class="btn small" id="btnExecLogRun" type="button">运行日志</button>
+              <button class="btn small" id="btnExecLogRefresh" type="button">刷新</button>
+              <button class="btn small" id="btnExecLogClose" type="button">收起</button>
+            </div>
+          </div>
+          <pre class="exec-log-pre" id="execLogPre"></pre>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table class="fb-table">
-          <thead><tr><th>执行器名称</th><th>主机名</th><th>状态</th><th>最近心跳</th></tr></thead>
-          <tbody id="runnerRows"><tr><td colspan="4" class="empty">还没有副机执行器接入。按上面步骤配置一台局域网电脑后，几秒内会出现在这里。</td></tr></tbody>
-        </table>
-      </div>
+
+      <details class="adv-details">
+        <summary>高级与手动连接信息（编辑器联动地址、令牌与在线心跳列表）</summary>
+        <div class="adv-body">
+          <div class="kv">
+            <span class="k">接口地址</span><input id="rServer" readonly><button class="btn small" data-copy="rServer" type="button">复制</button>
+            <span class="k">访问令牌</span><input id="rToken" readonly><button class="btn small" data-copy="rToken" type="button">复制</button>
+          </div>
+          <div class="cmd-box" id="rCliCmd"></div>
+          <div class="row-actions">
+            <button class="btn small" id="btnCopyCmd" type="button">复制手动命令行</button>
+            <button class="btn small ghost-danger" id="btnResetToken" type="button">重置令牌</button>
+          </div>
+          <div class="jobs-head" style="margin-top:16px">
+            <h2>已接入的执行器心跳</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="fb-table">
+              <thead><tr><th>执行器名称</th><th>主机名</th><th>版本</th><th>状态</th><th>最近心跳</th></tr></thead>
+              <tbody id="runnerRows"><tr><td colspan="5" class="empty">暂无执行器心跳。</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
     </section>
   </div>
 </div>
@@ -353,8 +462,8 @@ textarea.inp { height: auto; min-height: 76px; padding: 8px 10px; resize: vertic
     <p class="sub" id="flowModalSub">导入 FlowScript Studio 导出的 .json 流程文件；系统会自动提取节点中的 {{变量名}} 生成下发参数表单。</p>
 
     <div class="dropzone" id="jsonDrop">
-      <div class="t" id="jsonDropTitle">点击选择或拖入 FlowScript .json 文件</div>
-      <div class="s" id="jsonDropSub">支持 .json 流程文件（编辑已有流程时可留空不改流程本体）</div>
+      <div class="t" id="jsonDropTitle">点击选择或拖入 FlowScript 流程文件（.flow.json / .json）</div>
+      <div class="s" id="jsonDropSub">支持编辑器导出的单文件流程包（自动带出找图模板与参数），也兼容普通 .json 流程</div>
       <input type="file" id="jsonFile" accept=".json,application/json" hidden>
     </div>
 
@@ -417,10 +526,10 @@ window.addEventListener("message", (e) => {
   else p.reject(new Error(typeof m.error === "string" ? m.error : (m.error && m.error.message) || "操作失败"));
 });
 
-function invoke(action, payload) {
+function invoke(action, payload, timeoutMs) {
   return new Promise((resolve, reject) => {
     const id = "fs_" + (++rpcSeq);
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error("操作超时，请重试")); }, 20000);
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error("操作超时，请重试")); }, timeoutMs || 25000);
     pending.set(id, { resolve, reject, timer });
     window.parent.postMessage({ type: "radar-plugin-invoke", id, plugin: PLUGIN, page: pageId(), action, payload: payload || {} }, "*");
   });
@@ -470,12 +579,29 @@ function fallbackCopy(text, label) {
   ta.remove();
 }
 
-let state = { flows: [], agents: [], jobs: [], runners: [], runnerApi: {} };
+let state = { flows: [], agents: [], jobs: [], runners: [], runnerApi: {}, runnerPackage: null, executor: { status: "idle" } };
 let selectedAgents = new Set();
 let selectedFlowId = "";
 let viewingJobId = "";
 let formVars = {};
 let perPcVars = {};
+let pkgUploading = false;
+let execUrlTouched = false;
+let execLogData = { deployLog: "", runnerLog: "", agentName: "" };
+let execLogMode = "deploy";
+
+function fmtSize(bytes) {
+  const n = Number(bytes || 0);
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / (1024 * 1024)).toFixed(1) + " MB";
+}
+function isLoopbackUrl(u) {
+  try {
+    const h = new URL(u.startsWith("http") ? u : "http://" + u).hostname.toLowerCase();
+    return h === "localhost" || h === "127.0.0.1" || h === "::1" || h === "0.0.0.0";
+  } catch { return false; }
+}
 
 function pcName(a) { return a.alias || a.name || a.id; }
 function activeJobByAgent() {
@@ -523,9 +649,31 @@ function renderStats() {
 
   const runners = state.runners || [];
   const onRunners = runners.filter((r) => r.online).length;
-  $("sRunners").textContent = String(onRunners);
-  $("sRunnersLbl").textContent = onRunners ? "副机执行器在线" : "未接入副机执行器";
-  $("sRunnerTile").className = "fb-tile " + (onRunners ? "green" : "amber");
+  const ex = state.executor || {};
+  const exOnline = ex.agentId && runners.some((r) => r.id === ex.runnerId && r.online);
+  if (ex.agentId) {
+    $("sRunners").textContent = ex.agentName || ex.agentId;
+    if (ex.status === "deploying") {
+      $("sRunnersLbl").textContent = "执行器部署中…";
+      $("sRunnerTile").className = "fb-tile amber";
+    } else if (ex.status === "stopped") {
+      $("sRunnersLbl").textContent = "执行器已停止";
+      $("sRunnerTile").className = "fb-tile muted";
+    } else if (exOnline) {
+      $("sRunnersLbl").textContent = "执行器在线运行";
+      $("sRunnerTile").className = "fb-tile green";
+    } else if (ex.status === "error") {
+      $("sRunnersLbl").textContent = "执行器部署出错";
+      $("sRunnerTile").className = "fb-tile red";
+    } else {
+      $("sRunnersLbl").textContent = "执行器等待上线";
+      $("sRunnerTile").className = "fb-tile amber";
+    }
+  } else {
+    $("sRunners").textContent = onRunners ? (onRunners + " 台在线") : "未指定";
+    $("sRunnersLbl").textContent = onRunners ? "副机执行器在线" : "点此一键部署执行器";
+    $("sRunnerTile").className = "fb-tile " + (onRunners ? "green" : "amber");
+  }
 
   const flows = state.flows || [];
   $("sFlows").textContent = String(flows.length);
@@ -546,8 +694,22 @@ function renderStats() {
     wt.textContent = "无法读取 FlyLan 在线电脑（" + state.flylanError + "）。请确认 FlyLan 插件已安装并启用。";
     wa.hidden = true;
     bar.classList.add("show");
+  } else if (ex.status === "deploying") {
+    wt.textContent = "正在为「" + (ex.agentName || ex.agentId) + "」自动部署执行器：" + (ex.message || "处理中…");
+    wa.hidden = false;
+    wa.textContent = "查看进度";
+    wa.onclick = () => showTab("runners", true);
+    bar.classList.add("show");
+  } else if (ex.status === "error") {
+    wt.textContent = "副机执行器「" + (ex.agentName || ex.agentId) + "」部署失败：" + (ex.message || "请检查日志");
+    wa.hidden = false;
+    wa.textContent = "前往排查";
+    wa.onclick = () => showTab("runners", true);
+    bar.classList.add("show");
   } else if (onRunners === 0) {
-    wt.textContent = "当前没有局域网副机执行器在线。下发的任务会进入队列，直到任意一台副机启动 FlowScript Studio 联动执行器。";
+    wt.textContent = state.runnerPackage
+      ? "还没有启动副机执行器。到「副机执行器」页选一台 FlyLan 电脑点一键部署即可。"
+      : "尚未上传 FlowRunner 执行器包。上传后即可一键指定任意 FlyLan 电脑自动运行，全程不用操作副机。";
     wa.hidden = false;
     wa.textContent = "配置副机执行器";
     wa.onclick = () => showTab("runners", true);
@@ -882,21 +1044,293 @@ function renderRunners() {
   const tok = api.token || "";
   $("rServer").value = srv;
   $("rToken").value = tok;
-  $("rCliCmd").textContent = 'FlowScriptStudio.exe --flybutter-runner --fb-server "' + srv + '" --fb-token "' + tok + '"';
+  $("rCliCmd").textContent = 'FlowRunner.exe --server "' + srv + '" --token "' + tok + '"';
 
+  // 1) Hosted FlowRunner package
+  const pkg = state.runnerPackage;
+  if (pkg && pkg.sha256) {
+    $("pkgTitle").innerHTML = esc(pkg.filename || "FlowRunner_Win10.zip") +
+      (pkg.version ? ' <span class="fb-pill good">v' + esc(pkg.version) + "</span>" : "") +
+      ' <span class="fb-pill">已托管</span>';
+    $("pkgMeta").innerHTML =
+      "<span>大小 " + esc(fmtSize(pkg.size)) + "</span>" +
+      "<span>SHA-256 " + esc(pkg.sha256.slice(0, 12)) + "…</span>" +
+      "<span>上传于 " + esc(when(pkg.uploadedAt)) + "</span>";
+    $("btnUploadPkg").textContent = pkgUploading ? "上传中…" : "替换更新包";
+    $("btnDeletePkg").hidden = pkgUploading;
+    $("pkgHintTag").textContent = "已就绪 · 副机直连拉取";
+  } else {
+    $("pkgTitle").textContent = "尚未上传执行器包";
+    $("pkgMeta").innerHTML = "<span>支持 .zip（需包含 FlowRunner.exe，最大 300 MB）</span>";
+    $("btnUploadPkg").textContent = pkgUploading ? "上传中…" : "上传 FlowRunner_Win10.zip";
+    $("btnDeletePkg").hidden = true;
+    $("pkgHintTag").textContent = "等待上传";
+  }
+  $("btnUploadPkg").disabled = pkgUploading;
+
+  // 2) Designated single FlyLan executor
+  const ex = state.executor || {};
   const list = state.runners || [];
+  const matchRunner = ex.runnerId ? list.find((r) => r.id === ex.runnerId) : null;
+  const exOnline = !!(matchRunner && matchRunner.online);
+
+  const curName = $("execCurName");
+  const curPill = $("execCurPill");
+  const curMsg = $("execCurMsg");
+  const updHint = $("execUpdateHint");
+  const hasPkg = !!(pkg && pkg.sha256);
+
+  if (ex.agentId) {
+    curName.textContent = ex.agentName || ex.agentId;
+    if (ex.status === "deploying") {
+      curPill.innerHTML = '<span class="fb-pill warn">部署中</span>';
+      curMsg.className = "exec-status-msg";
+      curMsg.textContent = ex.message || "正在自动部署执行器…";
+    } else if (ex.status === "stopped") {
+      curPill.innerHTML = '<span class="fb-pill">已停止</span>';
+      curMsg.className = "exec-status-msg";
+      curMsg.textContent = ex.message || "执行器已停止；点击「重启 / 更新」或重新部署即可恢复。";
+    } else if (exOnline) {
+      const ver = (matchRunner && matchRunner.version) || ex.installedVer || "";
+      curPill.innerHTML = '<span class="fb-pill good"><i class="fb-dot"></i>在线运行中' + (ver ? " · v" + esc(ver) : "") + "</span>";
+      curMsg.className = "exec-status-msg";
+      curMsg.textContent = "开机自启已托管 · 最近心跳 " + when(matchRunner.lastSeen) + " · 回连地址 " + (ex.serverUrl || srv);
+    } else if (ex.status === "error") {
+      curPill.innerHTML = '<span class="fb-pill bad">部署失败</span>';
+      curMsg.className = "exec-status-msg err";
+      curMsg.textContent = ex.message || "部署未成功，请点击「查看日志」定位原因。";
+    } else {
+      curPill.innerHTML = '<span class="fb-pill warn">等待上线</span>';
+      curMsg.className = "exec-status-msg";
+      curMsg.textContent = ex.message || "未收到心跳，可能副机刚重启或网络未通，可点击「查看日志」或「重启 / 更新」。";
+    }
+    const needUpdate = hasPkg && ex.installedHash && pkg.sha256 && ex.installedHash !== pkg.sha256 && ex.status !== "deploying";
+    updHint.hidden = !needUpdate;
+    $("btnRestartExec").hidden = false;
+    $("btnRestartExec").textContent = needUpdate ? "推送新包升级" : "重启 / 更新";
+    $("btnRestartExec").disabled = !hasPkg || ex.status === "deploying";
+    $("btnLogsExec").hidden = false;
+    $("btnStopExec").hidden = ex.status === "stopped";
+    $("btnStopExec").disabled = ex.status === "deploying";
+  } else {
+    curName.textContent = "未指定执行器电脑";
+    curPill.innerHTML = '<span class="fb-pill">未部署</span>';
+    curMsg.className = "exec-status-msg";
+    curMsg.textContent = hasPkg
+      ? "执行器包已就绪！在下方选择一台 FlyLan 在线电脑，点击「设为执行器并部署」即可。"
+      : "先上传上方 FlowRunner_Win10.zip，再选择一台 FlyLan 在线电脑点击一键部署。";
+    updHint.hidden = true;
+    $("btnRestartExec").hidden = true;
+    $("btnLogsExec").hidden = true;
+    $("btnStopExec").hidden = true;
+  }
+
+  // 3) FlyLan PC selector & FlyButter URL input
+  const sel = $("execAgentSelect");
+  const prevSel = sel.value || ex.agentId || "";
+  const agents = (state.agents || []).slice().sort((a, b) =>
+    (Number(b.online && b.control) - Number(a.online && a.control)) ||
+    (Number(b.online) - Number(a.online)) ||
+    pcName(a).localeCompare(pcName(b), "zh-CN", { numeric: true })
+  );
+  if (!agents.length) {
+    sel.innerHTML = '<option value="">（未发现 FlyLan 电脑）</option>';
+  } else {
+    sel.innerHTML = agents.map((a) => {
+      const ok = a.online && a.control;
+      const tag = !a.online ? " [离线]" : (!a.control ? " [未开控权]" : (ex.agentId === a.id ? " [当前执行器]" : " [在线]"));
+      return '<option value="' + esc(a.id) + '"' + (ok ? "" : " disabled") + ">" + esc(pcName(a) + tag) + "</option>";
+    }).join("");
+    if (prevSel && agents.some((a) => a.id === prevSel && a.online && a.control)) {
+      sel.value = prevSel;
+    } else {
+      const firstOk = agents.find((a) => a.online && a.control);
+      sel.value = firstOk ? firstOk.id : "";
+    }
+  }
+
+  const urlInp = $("execServerUrl");
+  if (!execUrlTouched && document.activeElement !== urlInp) {
+    urlInp.value = ex.serverUrl || srv;
+  }
+  updateExecDeployUI();
+
+  // 4) Connected runners heartbeat table
   const body = $("runnerRows");
   if (!list.length) {
-    body.innerHTML = '<tr><td colspan="4" class="empty">还没有副机执行器接入。在局域网任意一台 Windows 副机配置上方地址和令牌即可上线。</td></tr>';
+    body.innerHTML = '<tr><td colspan="5" class="empty">暂无执行器心跳。</td></tr>';
     return;
   }
   body.innerHTML = list.map((r) =>
-    "<tr><td><b>" + esc(r.name || r.id) + "</b></td>" +
+    "<tr><td><b>" + esc(r.name || r.id) + "</b>" + (ex.runnerId === r.id ? ' <span class="fb-pill info">主执行器</span>' : "") + "</td>" +
     '<td class="mono">' + esc(r.hostname || "–") + "</td>" +
+    '<td class="mono">' + esc(r.version ? "v" + r.version : "–") + "</td>" +
     "<td>" + (r.online ? '<span class="fb-pill good"><i class="fb-dot"></i>在线</span>' : '<span class="fb-pill">离线</span>') + "</td>" +
     '<td class="mono">' + esc(when(r.lastSeen)) + "</td></tr>"
   ).join("");
 }
+
+function updateExecDeployUI() {
+  const pkg = state.runnerPackage;
+  const ex = state.executor || {};
+  const aid = $("execAgentSelect").value;
+  const urlVal = $("execServerUrl").value.trim();
+  $("execUrlWarn").classList.toggle("show", Boolean(urlVal) && isLoopbackUrl(urlVal));
+  const btn = $("btnDeployExec");
+  const deploying = ex.status === "deploying";
+  btn.disabled = !pkg || !aid || !urlVal || deploying || pkgUploading;
+  if (deploying) btn.textContent = "部署中…";
+  else if (ex.agentId && aid && ex.agentId !== aid) btn.textContent = "切换执行器并部署";
+  else if (ex.agentId && ex.agentId === aid) btn.textContent = "重新部署并启动";
+  else btn.textContent = "设为执行器并部署";
+}
+
+$("execAgentSelect").addEventListener("change", updateExecDeployUI);
+$("execServerUrl").addEventListener("input", () => { execUrlTouched = true; updateExecDeployUI(); });
+
+function readBlobBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const s = String(r.result || "");
+      const idx = s.indexOf(",");
+      resolve(idx >= 0 ? s.slice(idx + 1) : s);
+    };
+    r.onerror = () => reject(new Error("读取本地文件分片失败"));
+    r.readAsDataURL(blob);
+  });
+}
+
+async function uploadRunnerPackageFile(file) {
+  if (!file) return;
+  if (!/\.zip$/i.test(file.name)) {
+    toast("请选择 .zip 格式的 FlowRunner_Win10.zip 文件", "error");
+    return;
+  }
+  pkgUploading = true;
+  const prog = $("uploadProg"), fill = $("uploadProgFill"), lbl = $("uploadProgLabel"), pctEl = $("uploadProgPct");
+  prog.classList.add("show");
+  fill.style.width = "0%";
+  lbl.textContent = "初始化上传：" + file.name + "（" + fmtSize(file.size) + "）";
+  pctEl.textContent = "0%";
+  renderRunners();
+
+  try {
+    const begin = await invoke("script.runnerPkgBegin", {
+      filename: file.name,
+      size: file.size,
+      version: "",
+    }, 30000);
+    const uploadId = begin.uploadId;
+    const chunkSize = begin.chunkBytes || (1536 * 1024);
+    let offset = 0;
+    while (offset < file.size) {
+      const end = Math.min(offset + chunkSize, file.size);
+      const b64 = await readBlobBase64(file.slice(offset, end));
+      await invoke("script.runnerPkgChunk", { uploadId, offset, data: b64 }, 60000);
+      offset = end;
+      const pct = Math.min(99, Math.round((offset / file.size) * 100));
+      fill.style.width = pct + "%";
+      lbl.textContent = "正在上传 " + fmtSize(offset) + " / " + fmtSize(file.size);
+      pctEl.textContent = pct + "%";
+    }
+    lbl.textContent = "正在校验 ZIP 结构与 SHA-256…";
+    pctEl.textContent = "99%";
+    const fin = await invoke("script.runnerPkgFinish", { uploadId }, 60000);
+    fill.style.width = "100%";
+    pctEl.textContent = "100%";
+    const meta = (fin && fin.runnerPackage) || {};
+    toast("执行器包上传成功" + (meta.version ? "（v" + meta.version + "）" : ""));
+    await refresh();
+  } catch (e) {
+    toast(errText(e), "error");
+  } finally {
+    pkgUploading = false;
+    $("pkgFile").value = "";
+    setTimeout(() => { prog.classList.remove("show"); }, 900);
+    renderRunners();
+  }
+}
+
+$("btnUploadPkg").onclick = () => $("pkgFile").click();
+$("pkgFile").onchange = (e) => uploadRunnerPackageFile(e.target.files[0]);
+$("btnDeletePkg").onclick = async () => {
+  try {
+    await invoke("script.runnerPkgDelete");
+    toast("已删除托管的执行器包");
+    await refresh();
+  } catch (e) { toast(errText(e), "error"); }
+};
+
+$("btnDeployExec").onclick = async () => {
+  const agentId = $("execAgentSelect").value;
+  const serverUrl = $("execServerUrl").value.trim();
+  if (!agentId) { toast("请选择一台在线且已开控权的 FlyLan 电脑", "error"); return; }
+  if (!serverUrl) { toast("请填写副机可访问的 FlyButter 地址", "error"); return; }
+  const btn = $("btnDeployExec");
+  btn.disabled = true;
+  btn.textContent = "下发中…";
+  try {
+    await invoke("script.executorDeploy", { agentId, serverUrl }, 40000);
+    execUrlTouched = false;
+    toast("已触发自动部署，副机将在几秒到数十秒内自动上线");
+    await refresh();
+  } catch (e) {
+    toast(errText(e), "error");
+    await refresh();
+  }
+};
+
+$("btnRestartExec").onclick = async () => {
+  const serverUrl = $("execServerUrl").value.trim();
+  $("btnRestartExec").disabled = true;
+  try {
+    await invoke("script.executorRestart", { serverUrl }, 40000);
+    toast("已触发重启 / 更新，等待执行器重新上线");
+    await refresh();
+  } catch (e) {
+    toast(errText(e), "error");
+    await refresh();
+  }
+};
+
+$("btnStopExec").onclick = async () => {
+  $("btnStopExec").disabled = true;
+  try {
+    const r = await invoke("script.executorStop", {}, 25000);
+    toast((r && r.message) || "已停止执行器");
+    await refresh();
+  } catch (e) {
+    toast(errText(e), "error");
+    await refresh();
+  }
+};
+
+function renderExecLogBox() {
+  const box = $("execLogBox");
+  $("execLogTitle").textContent = "副机执行器日志 · " + (execLogData.agentName || "");
+  $("btnExecLogDeploy").classList.toggle("primary", execLogMode === "deploy");
+  $("btnExecLogRun").classList.toggle("primary", execLogMode === "run");
+  const txt = execLogMode === "deploy" ? execLogData.deployLog : execLogData.runnerLog;
+  $("execLogPre").textContent = (txt && txt.trim()) ? txt : (execLogMode === "deploy" ? "暂无部署日志（deploy.log）" : "暂无运行日志（runner.log）");
+  box.hidden = false;
+}
+async function loadExecLogs() {
+  try {
+    const r = await invoke("script.executorLogs", {}, 20000);
+    execLogData = {
+      agentName: (r && r.agentName) || "",
+      deployLog: (r && r.deployLog) || "",
+      runnerLog: (r && r.runnerLog) || "",
+    };
+    renderExecLogBox();
+  } catch (e) { toast(errText(e), "error"); }
+}
+$("btnLogsExec").onclick = loadExecLogs;
+$("btnExecLogRefresh").onclick = loadExecLogs;
+$("btnExecLogDeploy").onclick = () => { execLogMode = "deploy"; renderExecLogBox(); };
+$("btnExecLogRun").onclick = () => { execLogMode = "run"; renderExecLogBox(); };
+$("btnExecLogClose").onclick = () => { $("execLogBox").hidden = true; };
 
 document.addEventListener("click", (e) => {
   const cp = e.target.closest("[data-copy]");
@@ -1022,16 +1456,58 @@ function handleJsonFile(file) {
     try {
       const txt = String(reader.result || "").replace(/^\uFEFF/, "");
       const obj = JSON.parse(txt);
-      if (!obj || !Array.isArray(obj.nodes)) throw new Error("这不是有效的 FlowScript 流程文件（缺少 nodes）");
-      modalGraphObj = obj;
-      if (!$("fName").value.trim()) $("fName").value = obj.name || file.name.replace(/\.json$/i, "");
-      $("jsonDropTitle").textContent = "已加载：" + file.name + "（" + obj.nodes.length + " 个节点）";
-      $("jsonDropSub").textContent = "点击可重新选择其他 .json 文件";
-      const found = extractPlaceholders(obj);
+      let graphObj = null;
+      let bundleParams = null;
+      let bundleTemplates = null;
+      let bundleName = "";
+      let bundleDesc = "";
+      if (obj && obj.graph && Array.isArray(obj.graph.nodes)) {
+        graphObj = obj.graph;
+        bundleName = String(obj.name || graphObj.name || "").trim();
+        bundleDesc = String(obj.description || "").trim();
+        if (Array.isArray(obj.params)) bundleParams = obj.params;
+        if (obj.templates && typeof obj.templates === "object") bundleTemplates = obj.templates;
+      } else if (obj && Array.isArray(obj.nodes)) {
+        graphObj = obj;
+        bundleName = String(obj.name || "").trim();
+      } else {
+        throw new Error("这不是有效的 FlowScript 流程文件（缺少 nodes）");
+      }
+
+      modalGraphObj = graphObj;
+      if (!$("fName").value.trim()) $("fName").value = bundleName || file.name.replace(/(\.flow)?\.json$/i, "");
+      if (bundleDesc && !$("fDesc").value.trim()) $("fDesc").value = bundleDesc;
+
+      if (bundleTemplates && Object.keys(bundleTemplates).length) {
+        modalTemplates = { ...bundleTemplates };
+        const names = Object.keys(modalTemplates);
+        $("tplCount").textContent = "已内嵌 " + names.length + " 张";
+        $("tplNames").textContent = names.join("、");
+      }
+
+      if (bundleParams && bundleParams.length) {
+        const existingKeys = new Set(modalParams.map((p) => p.key));
+        for (const p of bundleParams) {
+          const k = String((p && p.key) || "").trim();
+          if (k && !existingKeys.has(k)) {
+            modalParams.push({
+              key: k,
+              label: String(p.label || k),
+              default: String(p.default || ""),
+              placeholder: String(p.placeholder || ""),
+            });
+            existingKeys.add(k);
+          }
+        }
+      }
+      const found = extractPlaceholders(graphObj);
       const existingKeys = new Set(modalParams.map((p) => p.key));
       for (const k of found) {
         if (!existingKeys.has(k)) modalParams.push({ key: k, label: k, default: "", placeholder: "" });
       }
+      const tplN = Object.keys(modalTemplates).length;
+      $("jsonDropTitle").textContent = "已加载：" + file.name + "（" + graphObj.nodes.length + " 个节点" + (tplN ? " · 内嵌 " + tplN + " 张找图模板" : "") + "）";
+      $("jsonDropSub").textContent = "点击可重新选择其他 .flow.json / .json 文件";
       renderParamEditor();
     } catch (err) { toast(errText(err), "error"); }
   };
@@ -1111,7 +1587,8 @@ async function refresh() {
   }
   clearTimeout(refreshTimer);
   const hasActive = (state.jobs || []).some((j) => j.status === "queued" || j.status === "running");
-  refreshTimer = setTimeout(refresh, hasActive ? 1800 : 7000);
+  const isDeploying = !!(state.executor && state.executor.status === "deploying");
+  refreshTimer = setTimeout(refresh, (hasActive || isDeploying) ? 1800 : 7000);
 }
 
 $("btnRefresh").onclick = () => refresh();

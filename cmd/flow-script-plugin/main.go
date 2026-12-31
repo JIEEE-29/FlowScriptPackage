@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -16,7 +17,7 @@ import (
 
 const (
 	pluginID      = "flow.script"
-	pluginVersion = "0.1.0-pre.1"
+	pluginVersion = "0.2.0-pre.1"
 	prefix        = "/p/" + pluginID
 )
 
@@ -146,10 +147,12 @@ func (w *worker) Invoke(ctx context.Context, method string, payload json.RawMess
 			apiURL = origin + prefix
 		}
 		resp := map[string]any{
-			"flows":   w.store.listFlowSummaries(),
-			"agents":  agents,
-			"jobs":    w.store.listJobs(),
-			"runners": w.store.listRunners(),
+			"flows":         w.store.listFlowSummaries(),
+			"agents":        agents,
+			"jobs":          w.store.listJobs(),
+			"runners":       w.store.listRunners(),
+			"runnerPackage": w.store.runnerPackage(),
+			"executor":      w.store.getExecutor(),
 			"runnerApi": map[string]any{
 				"server": apiURL,
 				"prefix": prefix,
@@ -265,6 +268,107 @@ func (w *worker) Invoke(ctx context.Context, method string, payload json.RawMess
 			apiURL = origin + prefix
 		}
 		return marshal(map[string]any{"ok": true, "token": tok, "server": apiURL})
+
+	case "script.runnerPkgBegin":
+		var in struct {
+			Filename string `json:"filename"`
+			Size     int64  `json:"size"`
+			Version  string `json:"version"`
+		}
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return nil, errors.New("参数格式错误")
+		}
+		uid, chunkBytes, err := w.store.beginRunnerUpload(in.Filename, in.Size, in.Version)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "uploadId": uid, "chunkBytes": chunkBytes})
+
+	case "script.runnerPkgChunk":
+		var in struct {
+			UploadID string `json:"uploadId"`
+			Offset   int64  `json:"offset"`
+			Data     string `json:"data"`
+		}
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return nil, errors.New("分片参数错误")
+		}
+		raw, err := base64.StdEncoding.DecodeString(in.Data)
+		if err != nil {
+			return nil, errors.New("分片数据解码失败")
+		}
+		received, err := w.store.appendRunnerChunk(in.UploadID, in.Offset, raw)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "received": received})
+
+	case "script.runnerPkgFinish":
+		var in struct {
+			UploadID string `json:"uploadId"`
+			SHA256   string `json:"sha256"`
+		}
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return nil, errors.New("参数格式错误")
+		}
+		meta, err := w.store.finishRunnerUpload(in.UploadID, in.SHA256)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "runnerPackage": meta})
+
+	case "script.runnerPkgDelete":
+		removed := w.store.deleteRunnerPackage()
+		return marshal(map[string]any{"ok": true, "removed": removed})
+
+	case "script.executorDeploy":
+		var in struct {
+			AgentID   string `json:"agentId"`
+			ServerURL string `json:"serverUrl"`
+		}
+		if err := json.Unmarshal(payload, &in); err != nil {
+			return nil, errors.New("参数格式错误")
+		}
+		cfg, err := w.deployExecutor(ctx, in.AgentID, in.ServerURL)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "executor": cfg})
+
+	case "script.executorRestart":
+		var in struct {
+			ServerURL string `json:"serverUrl"`
+		}
+		if len(payload) > 0 {
+			_ = json.Unmarshal(payload, &in)
+		}
+		cur := w.store.getExecutor()
+		if cur.AgentID == "" {
+			return nil, errors.New("当前尚未指定执行器电脑")
+		}
+		srv := strings.TrimSpace(in.ServerURL)
+		if srv == "" {
+			srv = cur.ServerURL
+		}
+		cfg, err := w.deployExecutor(ctx, cur.AgentID, srv)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "executor": cfg})
+
+	case "script.executorStop":
+		cfg, msg, err := w.stopExecutor(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(map[string]any{"ok": true, "executor": cfg, "message": msg})
+
+	case "script.executorLogs":
+		res, err := w.fetchExecutorLogs(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return marshal(res)
 	}
 	return nil, errors.New("unknown method " + method)
 }
