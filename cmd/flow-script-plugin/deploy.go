@@ -116,11 +116,28 @@ try {
     Write-Log "Existing FlowRunner matches SHA-256 ($ExpectedHash); skipping download."
   } else {
     Report-Status 'downloading' 'deploying' '正在从 FlyButter 下载执行器包…'
-    Write-Log "Downloading bundle from $($Meta.server)/api/runner/bundle"
+    $DlUrl = "$($Meta.server)/api/runner/bundle"
+    Write-Log "Downloading bundle from $DlUrl"
     if (Test-Path $ZipPart) { Remove-Item -Force $ZipPart }
-    $wc = New-Object System.Net.WebClient
-    $wc.Headers.Add('X-Flow-Token', $Meta.token)
-    $wc.DownloadFile("$($Meta.server)/api/runner/bundle", $ZipPart)
+    $CurlExe = Get-Command 'curl.exe' -ErrorAction SilentlyContinue
+    if ($CurlExe) {
+      & $CurlExe.Source -fsSL --connect-timeout 20 --max-time 900 --retry 3 --retry-delay 2 -H "X-Flow-Token: $($Meta.token)" -o $ZipPart $DlUrl
+      if ($LASTEXITCODE -ne 0) {
+        throw "curl 下载执行器包失败（退出码 $LASTEXITCODE）"
+      }
+    } else {
+      $req = [System.Net.HttpWebRequest]::Create($DlUrl)
+      $req.Method = 'GET'
+      $req.Timeout = 900000
+      $req.ReadWriteTimeout = 900000
+      $req.Headers.Add('X-Flow-Token', $Meta.token)
+      $resp = $req.GetResponse()
+      try {
+        $inStream = $resp.GetResponseStream()
+        $outStream = [System.IO.File]::Create($ZipPart)
+        try { $inStream.CopyTo($outStream, 131072) } finally { $outStream.Close(); $inStream.Close() }
+      } finally { $resp.Close() }
+    }
 
     $ActualHash = (Get-FileHash -Path $ZipPart -Algorithm SHA256).Hash.ToLower()
     if ($ActualHash -ne $ExpectedHash) {

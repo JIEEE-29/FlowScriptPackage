@@ -130,15 +130,19 @@ func TestRunnerPackageUploadAndZeroTouchDeploy(t *testing.T) {
 		t.Fatalf("begin: %v", err)
 	}
 	var beginResp struct {
-		OK       bool   `json:"ok"`
-		UploadID string `json:"uploadId"`
+		OK         bool   `json:"ok"`
+		UploadID   string `json:"uploadId"`
+		ChunkBytes int    `json:"chunkBytes"`
 	}
 	_ = json.Unmarshal(rawBegin, &beginResp)
+	if beginResp.ChunkBytes <= 0 || beginResp.ChunkBytes > 512*1024 {
+		t.Fatalf("chunkBytes must stay <= 512 KiB so base64 JSON stays < 1 MiB invoke limit, got %d", beginResp.ChunkBytes)
+	}
 	mid := len(goodZip) / 2
 	for _, part := range []struct {
 		off  int
 		data []byte
-	}{{0, goodZip[:mid]}, {mid, goodZip[mid:]}} {
+	}{{0, goodZip[:mid]}, {0, goodZip[:mid]}, {mid, goodZip[mid:]}} {
 		cReq, _ := json.Marshal(map[string]any{
 			"uploadId": beginResp.UploadID,
 			"offset":   part.off,

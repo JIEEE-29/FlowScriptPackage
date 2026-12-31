@@ -117,7 +117,9 @@ type uploadSession struct {
 
 const (
 	maxRunnerBundleBytes = 300 << 20 // 300 MiB
-	runnerUploadChunkLen = 1536 * 1024
+	// FlyButter center caps /api/plugins/.../invoke at 1 MiB (and default nginx client_max_body_size is 1 MB).
+	// 512 KiB binary -> ~683 KiB base64 JSON payload, staying safely under 1 MiB with generous headroom.
+	runnerUploadChunkLen = 512 * 1024
 )
 
 type ClaimedJob struct {
@@ -797,6 +799,10 @@ func (s *store) appendRunnerChunk(uploadID string, offset int64, data []byte) (i
 	u := s.uploads[uploadID]
 	if u == nil {
 		return 0, errors.New("上传会话已过期或不存在，请重新上传")
+	}
+	if offset+int64(len(data)) == u.written {
+		// Idempotent retry of the immediately preceding committed chunk.
+		return u.written, nil
 	}
 	if offset != u.written {
 		return u.written, fmt.Errorf("分片偏移不匹配（期望 %d，收到 %d）", u.written, offset)

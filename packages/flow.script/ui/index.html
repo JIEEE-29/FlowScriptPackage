@@ -540,6 +540,10 @@ function consoleOrigin() {
 }
 function errText(e) {
   let m = (e && e.message) || String(e || "");
+  if (/<html[\s>]/i.test(m)) {
+    const t = m.match(/<title>([^<]+)<\/title>/i);
+    return t ? ("网关返回异常：" + t[1].trim()) : "服务器或反向代理返回异常";
+  }
   const i = m.lastIndexOf("desc = ");
   if (i >= 0) m = m.slice(i + 7).replace(/"?\}+\s*$/, "");
   return m.trim() || "操作失败";
@@ -1222,16 +1226,30 @@ async function uploadRunnerPackageFile(file) {
       version: "",
     }, 30000);
     const uploadId = begin.uploadId;
-    const chunkSize = begin.chunkBytes || (1536 * 1024);
+    const chunkSize = begin.chunkBytes || (512 * 1024);
+    const startedAt = Date.now();
     let offset = 0;
     while (offset < file.size) {
       const end = Math.min(offset + chunkSize, file.size);
       const b64 = await readBlobBase64(file.slice(offset, end));
-      await invoke("script.runnerPkgChunk", { uploadId, offset, data: b64 }, 60000);
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          await invoke("script.runnerPkgChunk", { uploadId, offset, data: b64 }, 60000);
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < 2) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+        }
+      }
+      if (lastErr) throw lastErr;
       offset = end;
       const pct = Math.min(99, Math.round((offset / file.size) * 100));
+      const sec = Math.max(0.2, (Date.now() - startedAt) / 1000);
+      const speed = fmtSize(offset / sec) + "/s";
       fill.style.width = pct + "%";
-      lbl.textContent = "正在上传 " + fmtSize(offset) + " / " + fmtSize(file.size);
+      lbl.textContent = "正在上传 " + fmtSize(offset) + " / " + fmtSize(file.size) + "（" + speed + "）";
       pctEl.textContent = pct + "%";
     }
     lbl.textContent = "正在校验 ZIP 结构与 SHA-256…";
